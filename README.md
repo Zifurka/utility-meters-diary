@@ -163,6 +163,8 @@ gradlew.bat testDebugUnitTest
 
 Готовый APK появится по пути `app/build/outputs/apk/debug/app-debug.apk`.
 
+Демонстрационная сборка также прикреплена к релизу [`v0.1.0`](https://github.com/Zifurka/utility-meters-diary/releases/tag/v0.1.0) (`schetchiki-zhkh-0.1.0-debug.apk`, debug-подпись — только для тестирования).
+
 ## Тесты
 
 Все **22 теста** запускаются на JVM и не требуют эмулятора или устройства. Сборка проверена командами `testDebugUnitTest`, `lintDebug` и `assembleDebug`.
