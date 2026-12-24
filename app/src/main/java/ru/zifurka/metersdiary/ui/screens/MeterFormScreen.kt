@@ -59,6 +59,7 @@ import ru.zifurka.metersdiary.data.model.WaterSubtype
 import ru.zifurka.metersdiary.domain.MeterCalculator
 import ru.zifurka.metersdiary.ui.components.AppDateField
 import ru.zifurka.metersdiary.ui.components.InfoNote
+import ru.zifurka.metersdiary.ui.components.PhotoPickerField
 import ru.zifurka.metersdiary.ui.components.visualFor
 import ru.zifurka.metersdiary.util.Formatters
 import java.time.LocalDate
@@ -107,6 +108,7 @@ fun MeterFormScreen(
     var installationDate by remember(formKey) { mutableStateOf(existing?.installationDate) }
     var verificationDate by remember(formKey) { mutableStateOf(existing?.verificationDate) }
     var location by remember(formKey) { mutableStateOf(existing?.location ?: "") }
+    var photoUri by remember(formKey) { mutableStateOf(existing?.photoUri) }
 
     var nameError by remember(formKey) { mutableStateOf<String?>(null) }
     var unitError by remember(formKey) { mutableStateOf<String?>(null) }
@@ -186,7 +188,7 @@ fun MeterFormScreen(
                     installationDate = installationDate,
                     verificationDate = verificationDate,
                     location = location.trim(),
-                    photoUri = existing?.photoUri,
+                    photoUri = photoUri,
                 ),
             )
         }
@@ -374,6 +376,14 @@ fun MeterFormScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
+            )
+
+            PhotoPickerField(
+                photoPath = photoUri,
+                onPhotoChanged = { photoUri = it },
+                label = "Фото счётчика",
+                hint = "Сфотографируйте счётчик или выберите готовое фото",
+                prefix = "meter",
             )
 
             InfoNote(

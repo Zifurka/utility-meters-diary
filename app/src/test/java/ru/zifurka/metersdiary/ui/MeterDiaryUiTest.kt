@@ -240,6 +240,10 @@ class MeterDiaryUiTest {
         // 2. Добавляем счётчик (по умолчанию: вода, холодная, м³, начальное 0).
         composeRule.onNodeWithText("Добавить счётчик").performClick()
         waitForText("Новый счётчик")
+        // Форма счётчика содержит поле прикрепления фото (камера или выбор фото).
+        composeRule.onNodeWithText("Фото счётчика").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Выбрать фото").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Сделать фото").assertIsDisplayed()
         composeRule.onNodeWithText("Добавить счётчик").performScrollTo().performClick()
         waitForText("Мои счётчики")
         waitForText("Холодная вода")
@@ -250,12 +254,16 @@ class MeterDiaryUiTest {
         // 3. Вносим показание: отрицательное значение отклоняется, 10 м³ принимается.
         composeRule.onNodeWithContentDescription("Внести показание").performClick()
         waitForText("Новое показание")
-        composeRule.onNodeWithText("Показание").performTextInput("-5")
+        // В форме показания есть прикрепление фото показаний (лабораторная работа №4).
+        composeRule.onNodeWithText("Фото показаний").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Выбрать фото").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Сделать фото").assertIsDisplayed()
+        composeRule.onNodeWithText("Показание").performScrollTo().performTextInput("-5")
         composeRule.onNodeWithText("Сохранить показание").performScrollTo().performClick()
         waitForText("Показание не может быть меньше предыдущего: 0 м³")
 
         composeRule.onNodeWithText("Показание").performTextReplacement("10")
-        composeRule.onNodeWithText("Сохранить показание").performClick()
+        composeRule.onNodeWithText("Сохранить показание").performScrollTo().performClick()
         waitForText("Мои счётчики")
         waitForText("Все показания внесены")
         waitForText("10 м³")
@@ -263,9 +271,11 @@ class MeterDiaryUiTest {
         waitForText(fiveHundred)
         composeRule.onAllNodesWithText(fiveHundred)[0].assertIsDisplayed()
 
-        // 4. История показывает внесённое показание и рассчитанную стоимость.
+        // 4. История показывает анимированный график, показание и рассчитанную стоимость.
         composeRule.onNodeWithText("История").performClick()
         waitForText("История показаний")
+        waitForText("График изменения показаний")
+        waitForText("Холодная вода · м³")
         waitForText("Всего за всё время")
         waitForText("1 показание")
         composeRule.onAllNodesWithText(fiveHundred)[0].assertIsDisplayed()
@@ -292,9 +302,11 @@ class MeterDiaryUiTest {
         composeRule.onNodeWithText(Formatters.formatMoney(434.72)).assertIsDisplayed()
         composeRule.onNodeWithText(Formatters.formatMoney(2115.47)).assertIsDisplayed()
 
-        // История по всем счётчикам.
+        // История по всем счётчикам: анимированный график и сводка.
         composeRule.onNodeWithText("История").performClick()
         waitForText("История показаний")
+        waitForText("График изменения показаний")
+        waitForText("Горячая вода · м³")
         waitForText("Всего за всё время")
         waitForText("14 показаний")
         composeRule.onNodeWithText("14 показаний").assertIsDisplayed()

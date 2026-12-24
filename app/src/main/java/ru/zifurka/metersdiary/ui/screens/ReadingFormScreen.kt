@@ -59,6 +59,7 @@ import ru.zifurka.metersdiary.data.local.entity.Meter
 import ru.zifurka.metersdiary.data.local.entity.Reading
 import ru.zifurka.metersdiary.ui.AppUiState
 import ru.zifurka.metersdiary.ui.components.AppDateField
+import ru.zifurka.metersdiary.ui.components.PhotoPickerField
 import ru.zifurka.metersdiary.ui.components.visualFor
 import ru.zifurka.metersdiary.domain.MeterCalculator
 import ru.zifurka.metersdiary.util.Formatters
@@ -146,7 +147,7 @@ fun ReadingFormScreen(
         mutableStateOf(existingReading?.let { Formatters.formatInput(it.value) } ?: "")
     }
     var confirmed by remember(formKey) { mutableStateOf(existingReading?.confirmed ?: false) }
-    val photoUri = existingReading?.photoUri
+    var photoUri by remember(formKey) { mutableStateOf(existingReading?.photoUri) }
 
     var meterError by remember(formKey) { mutableStateOf<String?>(null) }
     var valueError by remember(formKey) { mutableStateOf<String?>(null) }
@@ -399,6 +400,14 @@ fun ReadingFormScreen(
                     )
                 }
             }
+
+            PhotoPickerField(
+                photoPath = photoUri,
+                onPhotoChanged = { photoUri = it },
+                label = "Фото показаний",
+                hint = "Сфотографируйте табло счётчика или выберите готовое фото",
+                prefix = "reading",
+            )
 
             Spacer(Modifier.height(2.dp))
 

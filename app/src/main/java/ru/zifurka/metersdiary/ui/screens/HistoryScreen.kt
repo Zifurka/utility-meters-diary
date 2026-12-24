@@ -45,6 +45,7 @@ import ru.zifurka.metersdiary.domain.MeterCalculator
 import ru.zifurka.metersdiary.ui.components.AppBottomBar
 import ru.zifurka.metersdiary.ui.components.AppTab
 import ru.zifurka.metersdiary.ui.components.MeterTypeIcon
+import ru.zifurka.metersdiary.ui.components.ReadingChartCard
 import ru.zifurka.metersdiary.util.Formatters
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -146,6 +147,9 @@ fun HistoryScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                item(key = "chart") {
+                    ReadingChartCard(readings = readings)
+                }
                 item(key = "overview") {
                     HistoryOverview(
                         totalRecords = totalRecords,
