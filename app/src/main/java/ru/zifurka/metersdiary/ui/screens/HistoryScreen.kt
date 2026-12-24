@@ -51,7 +51,7 @@ import ru.zifurka.metersdiary.util.Formatters
 fun HistoryScreen(
     meters: List<Meter>,
     onOpenMeter: (String) -> Unit,
-    onOpenMeters: () -> Unit,
+    onSelectTab: (AppTab) -> Unit,
 ) {
     val months = remember(meters) { MeterCalculator.historyByMonth(meters) }
     val totalRecords = remember(months) { months.sumOf { it.records.size } }
@@ -84,7 +84,7 @@ fun HistoryScreen(
         bottomBar = {
             AppBottomBar(
                 selectedTab = AppTab.HISTORY,
-                onTabSelected = { tab -> if (tab == AppTab.METERS) onOpenMeters() },
+                onTabSelected = onSelectTab,
             )
         },
     ) { innerPadding ->
@@ -125,7 +125,7 @@ fun HistoryScreen(
                 )
                 Spacer(Modifier.height(22.dp))
                 Button(
-                    onClick = onOpenMeters,
+                    onClick = { onSelectTab(AppTab.METERS) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()

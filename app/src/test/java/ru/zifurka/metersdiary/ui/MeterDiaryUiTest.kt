@@ -139,6 +139,28 @@ class MeterDiaryUiTest {
     }
 
     @Test
+    fun bottomNavigationOpensSettingsStubAndSwitchesTabs() {
+        launchApp()
+
+        // Вкладка «Настройки» открывает экран-заглушку с корректным макетом.
+        composeRule.onNodeWithText("Настройки").performClick()
+        composeRule.onNodeWithText("Настройки скоро появятся").assertIsDisplayed()
+        composeRule.onNodeWithText("Оформление").assertIsDisplayed()
+        composeRule.onNodeWithText("Напоминания").assertIsDisplayed()
+        composeRule.onNodeWithText("Единицы и тарифы").assertIsDisplayed()
+
+        // Переход на соседнюю вкладку «История» и обратно.
+        composeRule.onNodeWithText("История").performClick()
+        composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
+        composeRule.onNodeWithText("Настройки").performClick()
+        composeRule.onNodeWithText("Настройки скоро появятся").assertIsDisplayed()
+
+        // Возврат на главную вкладку «Счётчики».
+        composeRule.onNodeWithText("Счётчики").performClick()
+        composeRule.onNodeWithText("Добавить счётчик").assertIsDisplayed()
+    }
+
+    @Test
     fun editTariffAndDeleteReadingRecalculateSummary() {
         launchApp()
         composeRule.onNodeWithText("Посмотреть на демо-данных").performClick()

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Whatshot
@@ -47,6 +48,7 @@ import ru.zifurka.metersdiary.data.MeterType
 enum class AppTab(val label: String) {
     METERS("Счётчики"),
     HISTORY("История"),
+    SETTINGS("Настройки"),
 }
 
 /** Иконка и акцентный цвет для типа счётчика. */
@@ -179,10 +181,11 @@ fun AppBottomBar(
             val icon = when (tab) {
                 AppTab.METERS -> Icons.Rounded.Home
                 AppTab.HISTORY -> Icons.Rounded.History
+                AppTab.SETTINGS -> Icons.Rounded.Settings
             }
             NavigationBarItem(
                 selected = selected,
-                onClick = { onTabSelected(tab) },
+                onClick = { if (!selected) onTabSelected(tab) },
                 icon = { Icon(imageVector = icon, contentDescription = null) },
                 label = { Text(tab.label, style = MaterialTheme.typography.labelMedium) },
                 colors = NavigationBarItemDefaults.colors(

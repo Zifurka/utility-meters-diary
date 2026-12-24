@@ -79,7 +79,7 @@ fun DashboardScreen(
     meters: List<Meter>,
     onAddMeter: () -> Unit,
     onOpenMeter: (String) -> Unit,
-    onOpenHistory: () -> Unit,
+    onSelectTab: (AppTab) -> Unit,
     onLoadDemo: () -> Unit,
     onClearAll: () -> Unit,
 ) {
@@ -157,7 +157,7 @@ fun DashboardScreen(
         bottomBar = {
             AppBottomBar(
                 selectedTab = AppTab.METERS,
-                onTabSelected = { tab -> if (tab == AppTab.HISTORY) onOpenHistory() },
+                onTabSelected = onSelectTab,
             )
         },
         floatingActionButton = {

@@ -11,26 +11,39 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import ru.zifurka.metersdiary.ui.components.AppTab
 import ru.zifurka.metersdiary.ui.screens.DashboardScreen
 import ru.zifurka.metersdiary.ui.screens.HistoryScreen
 import ru.zifurka.metersdiary.ui.screens.MeterDetailsScreen
 import ru.zifurka.metersdiary.ui.screens.MeterFormScreen
+import ru.zifurka.metersdiary.ui.screens.SettingsScreen
 
 private object Routes {
     const val DASHBOARD = "dashboard"
     const val HISTORY = "history"
+    const val SETTINGS = "settings"
     const val ADD = "add"
     const val METER = "meter/{meterId}"
     const val EDIT = "edit/{meterId}"
 
     fun meter(meterId: String): String = "meter/$meterId"
     fun edit(meterId: String): String = "edit/$meterId"
+
+    /** Маршрут верхнеуровневой вкладки нижней навигации. */
+    fun tab(tab: AppTab): String = when (tab) {
+        AppTab.METERS -> DASHBOARD
+        AppTab.HISTORY -> HISTORY
+        AppTab.SETTINGS -> SETTINGS
+    }
 }
 
 @Composable
 fun MeterDiaryApp(viewModel: MetersViewModel = viewModel()) {
     val meters by viewModel.meters.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+    val selectTab: (AppTab) -> Unit = { tab ->
+        navController.navigateTopLevel(Routes.tab(tab))
+    }
 
     NavHost(
         navController = navController,
@@ -41,7 +54,7 @@ fun MeterDiaryApp(viewModel: MetersViewModel = viewModel()) {
                 meters = meters,
                 onAddMeter = { navController.navigate(Routes.ADD) },
                 onOpenMeter = { meterId -> navController.navigate(Routes.meter(meterId)) },
-                onOpenHistory = { navController.navigateTopLevel(Routes.HISTORY) },
+                onSelectTab = selectTab,
                 onLoadDemo = viewModel::loadDemoData,
                 onClearAll = viewModel::clearAll,
             )
@@ -51,8 +64,12 @@ fun MeterDiaryApp(viewModel: MetersViewModel = viewModel()) {
             HistoryScreen(
                 meters = meters,
                 onOpenMeter = { meterId -> navController.navigate(Routes.meter(meterId)) },
-                onOpenMeters = { navController.navigateTopLevel(Routes.DASHBOARD) },
+                onSelectTab = selectTab,
             )
+        }
+
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onSelectTab = selectTab)
         }
 
         composable(Routes.ADD) {
