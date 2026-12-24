@@ -26,4 +26,10 @@
     <string name="demo_location_bathroom">Ванная комната</string>
     <string name="demo_location_kitchen">Кухня</string>
     <string name="demo_location_hallway">Прихожая</string>
+
+    <!-- Уведомления -->
+    <string name="notification_channel_name">Напоминания о показаниях</string>
+    <string name="notification_channel_description">Ежемесячные напоминания внести показания счётчиков</string>
+    <string name="notification_reminder_title">Пора передать показания</string>
+    <string name="notification_reminder_text">Напоминаем: внесите показания счётчиков за текущий месяц.</string>
 </resources>

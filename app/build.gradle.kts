@@ -76,6 +76,15 @@ dependencies {
     //RecyclerView используется для экрана просмотра всех записей базы данных
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
+    //Сеть (лабораторная работа №3): Retrofit + OkHttp + Gson
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
+    //Уведомления по расписанию (лабораторная работа №3): WorkManager
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
@@ -96,4 +105,5 @@ dependencies {
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }

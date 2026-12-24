@@ -18,6 +18,9 @@ interface MeterDao {
     @Query("SELECT * FROM meters WHERE id = :id")
     suspend fun getById(id: String): Meter?
 
+    @Query("SELECT * FROM meters ORDER BY name COLLATE NOCASE")
+    suspend fun getAll(): List<Meter>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(meter: Meter)
 

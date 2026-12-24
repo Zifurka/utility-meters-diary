@@ -74,6 +74,7 @@ private object Routes {
 @Composable
 fun MeterDiaryApp(viewModel: MetersViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val networkState by viewModel.networkState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val selectTab: (AppTab) -> Unit = { tab ->
         navController.navigateTopLevel(Routes.tab(tab))
@@ -115,6 +116,9 @@ fun MeterDiaryApp(viewModel: MetersViewModel = viewModel()) {
                 billsCount = state.bills.size,
                 onSelectTab = selectTab,
                 onThemeModeSelected = viewModel::setThemeMode,
+                onNotificationsEnabledChange = viewModel::setNotificationsEnabled,
+                onReminderDayChange = viewModel::setReminderDay,
+                onSendTestNotification = viewModel::showTestReminder,
                 onOpenTariffs = { navController.navigate(Routes.TARIFFS) },
                 onOpenBills = { navController.navigate(Routes.BILLS) },
                 onOpenDatabase = { navController.navigate(Routes.DATABASE) },
@@ -230,10 +234,15 @@ fun MeterDiaryApp(viewModel: MetersViewModel = viewModel()) {
         composable(Routes.TARIFFS) {
             TariffsScreen(
                 tariffs = state.tariffs,
+                networkState = networkState,
                 onBack = { navController.popBackStack() },
                 onAddTariff = { navController.navigate(Routes.TARIFF_ADD) },
                 onEditTariff = { id -> navController.navigate(Routes.tariffEdit(id)) },
                 onDeleteTariff = { tariff -> viewModel.deleteTariff(tariff) },
+                onEnsureNetworkLoaded = viewModel::ensureNetworkTariffsLoaded,
+                onRetryNetwork = { viewModel.loadNetworkTariffs() },
+                onSelectRegion = viewModel::selectNetworkRegion,
+                onAddNetworkPrice = { price -> viewModel.addNetworkTariff(price) },
             )
         }
 

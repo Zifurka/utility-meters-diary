@@ -1,5 +1,9 @@
 package ru.zifurka.metersdiary.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,36 +19,56 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ru.zifurka.metersdiary.data.settings.ThemeMode
 import ru.zifurka.metersdiary.data.settings.UserSettings
+import ru.zifurka.metersdiary.notifications.NotificationHelper
 import ru.zifurka.metersdiary.ui.components.AppBottomBar
 import ru.zifurka.metersdiary.ui.components.AppChoiceChip
 import ru.zifurka.metersdiary.ui.components.AppTab
+
+private enum class NotificationPendingAction {
+    ENABLE,
+    TEST,
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -56,6 +80,9 @@ fun SettingsScreen(
     billsCount: Int,
     onSelectTab: (AppTab) -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
+    onNotificationsEnabledChange: (Boolean) -> Unit,
+    onReminderDayChange: (Int) -> Unit,
+    onSendTestNotification: () -> Unit,
     onOpenTariffs: () -> Unit,
     onOpenBills: () -> Unit,
     onOpenDatabase: () -> Unit,
@@ -72,7 +99,7 @@ fun SettingsScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Оформление, данные и хранилище",
+                            text = "Оформление, напоминания и данные",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -162,6 +189,13 @@ fun SettingsScreen(
                 }
             }
 
+            NotificationsCard(
+                settings = settings,
+                onNotificationsEnabledChange = onNotificationsEnabledChange,
+                onReminderDayChange = onReminderDayChange,
+                onSendTestNotification = onSendTestNotification,
+            )
+
             Text(
                 text = "Данные приложения",
                 style = MaterialTheme.typography.titleMedium,
@@ -204,12 +238,176 @@ fun SettingsScreen(
                     )
                     Text(
                         text = "Счётчики, показания, тарифы и квитанции хранятся в локальной базе данных Room. " +
-                            "Пользовательские настройки — в SharedPreferences. Приложение работает без интернета и регистрации.",
+                            "Пользовательские настройки — в SharedPreferences. Напоминания планируются через WorkManager.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NotificationsCard(
+    settings: UserSettings,
+    onNotificationsEnabledChange: (Boolean) -> Unit,
+    onReminderDayChange: (Int) -> Unit,
+    onSendTestNotification: () -> Unit,
+) {
+    val context = LocalContext.current
+    var hasPermission by remember { mutableStateOf(NotificationHelper.hasPermission(context)) }
+    var pendingAction by remember { mutableStateOf<NotificationPendingAction?>(null) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasPermission = granted
+        val action = pendingAction
+        pendingAction = null
+        if (granted) {
+            when (action) {
+                NotificationPendingAction.ENABLE -> onNotificationsEnabledChange(true)
+                NotificationPendingAction.TEST -> onSendTestNotification()
+                null -> Unit
+            }
+        }
+    }
+
+    fun runWithPermission(action: NotificationPendingAction, block: () -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || hasPermission) {
+            block()
+        } else {
+            pendingAction = action
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.NotificationsNone,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "Напоминания",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = "Уведомление в выбранный день, если показания ещё не внесены",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Напоминать о показаниях",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        text = "По умолчанию — 25-го числа каждого месяца",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Switch(
+                    checked = settings.notificationsEnabled,
+                    onCheckedChange = { checked ->
+                        if (!checked) {
+                            onNotificationsEnabledChange(false)
+                        } else {
+                            runWithPermission(NotificationPendingAction.ENABLE) {
+                                onNotificationsEnabledChange(true)
+                            }
+                        }
+                    },
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "День напоминания",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        text = "Каждый месяц, ${settings.reminderDay}-е число",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    onClick = { onReminderDayChange(settings.reminderDay - 1) },
+                    enabled = settings.notificationsEnabled && settings.reminderDay > 1,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Remove,
+                        contentDescription = "Предыдущий день",
+                    )
+                }
+                Text(
+                    text = settings.reminderDay.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(min = 28.dp),
+                )
+                IconButton(
+                    onClick = { onReminderDayChange(settings.reminderDay + 1) },
+                    enabled = settings.notificationsEnabled && settings.reminderDay < 28,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Следующий день",
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = {
+                    runWithPermission(NotificationPendingAction.TEST) {
+                        hasPermission = NotificationHelper.hasPermission(context)
+                        onSendTestNotification()
+                    }
+                },
+                enabled = settings.notificationsEnabled,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Проверить уведомление")
+            }
+            Text(
+                text = "Канал уведомлений создаётся при запуске приложения, а проверка расписания выполняется ежедневно через WorkManager.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
