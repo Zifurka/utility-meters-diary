@@ -1,12 +1,15 @@
 package ru.zifurka.metersdiary.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,7 +45,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ru.zifurka.metersdiary.data.MeterType
+import ru.zifurka.metersdiary.data.model.MeterCategory
+import ru.zifurka.metersdiary.data.model.WaterSubtype
 
 /** Вкладки нижней навигации. */
 enum class AppTab(val label: String) {
@@ -64,32 +68,34 @@ data class StatusColors(
 )
 
 @Composable
-fun visualFor(type: MeterType): MeterVisual {
+fun visualFor(
+    category: MeterCategory,
+    subtype: WaterSubtype? = null,
+): MeterVisual {
     val dark = isSystemInDarkTheme()
-    return when (type) {
-        MeterType.COLD_WATER -> MeterVisual(
-            icon = Icons.Rounded.WaterDrop,
-            tint = if (dark) Color(0xFF7CC4FF) else Color(0xFF1565C0),
-        )
-        MeterType.HOT_WATER -> MeterVisual(
-            icon = Icons.Rounded.WaterDrop,
-            tint = if (dark) Color(0xFFFF9E80) else Color(0xFFD84315),
-        )
-        MeterType.ELECTRICITY -> MeterVisual(
+    return when (category) {
+        MeterCategory.WATER -> if (subtype == WaterSubtype.HOT) {
+            MeterVisual(
+                icon = Icons.Rounded.WaterDrop,
+                tint = if (dark) Color(0xFFFF9E80) else Color(0xFFD84315),
+            )
+        } else {
+            MeterVisual(
+                icon = Icons.Rounded.WaterDrop,
+                tint = if (dark) Color(0xFF7CC4FF) else Color(0xFF1565C0),
+            )
+        }
+        MeterCategory.ELECTRICITY -> MeterVisual(
             icon = Icons.Rounded.Bolt,
             tint = if (dark) Color(0xFFFFCC66) else Color(0xFFB26A00),
         )
-        MeterType.GAS -> MeterVisual(
+        MeterCategory.GAS -> MeterVisual(
             icon = Icons.Rounded.LocalFireDepartment,
             tint = if (dark) Color(0xFFFFB74D) else Color(0xFFC2410C),
         )
-        MeterType.HEATING -> MeterVisual(
+        MeterCategory.HEAT -> MeterVisual(
             icon = Icons.Rounded.Whatshot,
             tint = if (dark) Color(0xFFFF8A80) else Color(0xFFC62828),
-        )
-        MeterType.OTHER -> MeterVisual(
-            icon = Icons.Rounded.Home,
-            tint = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -116,12 +122,13 @@ fun statusColors(ok: Boolean): StatusColors {
  */
 @Composable
 fun MeterTypeIcon(
-    type: MeterType,
+    category: MeterCategory,
     modifier: Modifier = Modifier,
+    subtype: WaterSubtype? = null,
     iconSize: Dp = 28.dp,
     corner: Dp = 16.dp,
 ) {
-    val visual = visualFor(type)
+    val visual = visualFor(category, subtype)
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(corner))
@@ -197,6 +204,44 @@ fun AppBottomBar(
                 ),
             )
         }
+    }
+}
+
+/** Универсальная скруглённая «фишка» для выбора одного варианта из нескольких. */
+@Composable
+fun AppChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(50)
+    val container = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val borderColor = if (selected) Color.Transparent else MaterialTheme.colorScheme.outlineVariant
+    val alpha = if (enabled) 1f else 0.65f
+
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(container.copy(alpha = alpha))
+            .border(1.dp, borderColor, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            leadingIcon()
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = content.copy(alpha = alpha),
+        )
     }
 }
 

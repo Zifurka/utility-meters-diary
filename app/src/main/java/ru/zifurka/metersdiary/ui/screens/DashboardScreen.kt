@@ -57,11 +57,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ru.zifurka.metersdiary.data.Meter
+import ru.zifurka.metersdiary.R
+import ru.zifurka.metersdiary.data.local.entity.Meter
+import ru.zifurka.metersdiary.data.local.entity.Reading
+import ru.zifurka.metersdiary.data.local.entity.Tariff
+import ru.zifurka.metersdiary.data.model.MeterCategory
 import ru.zifurka.metersdiary.domain.MeterCalculator
 import ru.zifurka.metersdiary.ui.components.AppBottomBar
 import ru.zifurka.metersdiary.ui.components.AppTab
@@ -77,14 +82,19 @@ import java.time.YearMonth
 @Composable
 fun DashboardScreen(
     meters: List<Meter>,
+    readings: List<Reading>,
+    tariffs: List<Tariff>,
     onAddMeter: () -> Unit,
     onOpenMeter: (String) -> Unit,
+    onAddReading: () -> Unit,
     onSelectTab: (AppTab) -> Unit,
     onLoadDemo: () -> Unit,
     onClearAll: () -> Unit,
 ) {
     val currentMonth = remember { YearMonth.now() }
-    val summary = remember(meters, currentMonth) { MeterCalculator.summary(meters, currentMonth) }
+    val summary = remember(meters, readings, tariffs, currentMonth) {
+        MeterCalculator.summary(meters, readings, tariffs, currentMonth)
+    }
 
     var menuExpanded by remember { mutableStateOf(false) }
     var showDemoDialog by remember { mutableStateOf(false) }
@@ -109,6 +119,14 @@ fun DashboardScreen(
                     }
                 },
                 actions = {
+                    if (meters.isNotEmpty()) {
+                        IconButton(onClick = onAddMeter) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = "Добавить счётчик",
+                            )
+                        }
+                    }
                     Box {
                         IconButton(onClick = { menuExpanded = true }) {
                             Icon(
@@ -163,9 +181,14 @@ fun DashboardScreen(
         floatingActionButton = {
             if (meters.isNotEmpty()) {
                 ExtendedFloatingActionButton(
-                    onClick = onAddMeter,
-                    icon = { Icon(imageVector = Icons.Rounded.Add, contentDescription = null) },
-                    text = { Text("Добавить", style = MaterialTheme.typography.labelLarge) },
+                    onClick = onAddReading,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Внести показание",
+                        )
+                    },
+                    text = { Text("Внести показание", style = MaterialTheme.typography.labelLarge) },
                     shape = RoundedCornerShape(18.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -213,6 +236,8 @@ fun DashboardScreen(
                 ) { meter ->
                     MeterCard(
                         meter = meter,
+                        readings = readings,
+                        tariffs = tariffs,
                         month = currentMonth,
                         onClick = { onOpenMeter(meter.id) },
                     )
@@ -235,7 +260,7 @@ fun DashboardScreen(
     if (showDemoDialog) {
         ConfirmDialog(
             title = "Заменить данные примером?",
-            text = "Текущие счётчики и все внесённые показания будут заменены демонстрационным набором из трёх счётчиков.",
+            text = "Текущие счётчики, показания, тарифы и квитанции будут заменены демонстрационным набором.",
             confirmText = "Заменить",
             destructive = false,
             onConfirm = {
@@ -249,7 +274,7 @@ fun DashboardScreen(
     if (showClearDialog) {
         ConfirmDialog(
             title = "Удалить все данные?",
-            text = "Все счётчики и показания будут удалены с устройства. Отменить это действие не получится.",
+            text = "Все счётчики, показания, тарифы и квитанции будут удалены с устройства. Отменить это действие не получится.",
             confirmText = "Удалить",
             onConfirm = {
                 showClearDialog = false
@@ -270,12 +295,12 @@ private val featureList = listOf(
     Feature(
         icon = Icons.Rounded.Bolt,
         title = "Расход и стоимость",
-        text = "Приложение само считает расход за месяц и сумму по тарифу для каждого счётчика.",
+        text = "Приложение само считает расход за месяц и сумму по действующему тарифу.",
     ),
     Feature(
         icon = Icons.Rounded.History,
-        title = "История по месяцам",
-        text = "Все внесённые показания собраны в одном месте — удобно сверять с квитанциями.",
+        title = "История и график",
+        text = "Все показания сохраняются в базе данных и складываются в наглядную историю.",
     ),
     Feature(
         icon = Icons.Rounded.Lock,
@@ -338,7 +363,7 @@ private fun WelcomeCard(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Добавьте воду, электричество и газ. Приложение посчитает расход и стоимость за месяц, сохранит историю и подскажет, где не хватает показаний.",
+                text = "Добавьте воду, электричество, газ или тепло. Приложение посчитает расход и стоимость, сохранит историю и подскажет, где не хватает показаний.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -528,21 +553,37 @@ private fun SectionHeader(
 @Composable
 private fun MeterCard(
     meter: Meter,
+    readings: List<Reading>,
+    tariffs: List<Tariff>,
     month: YearMonth,
     onClick: () -> Unit,
 ) {
-    val currentReading = MeterCalculator.readingFor(meter, month)
-    val consumption = MeterCalculator.consumptionFor(meter, month)
-    val cost = MeterCalculator.costFor(meter, month)
-    val latest = MeterCalculator.latestReading(meter)
-    val okColors = statusColors(currentReading != null)
-
-    val subtitle = buildString {
-        append(meter.type.label)
-        append(" · ")
-        append(if (latest != null) "последнее " else "начальное ")
-        append(Formatters.formatReading(latest?.value ?: meter.initialReading, meter.unit))
+    val info = remember(meter, readings, tariffs, month) {
+        MeterCalculator.monthInfo(meter, readings, tariffs, month)
     }
+    val latest = remember(meter.id, readings) {
+        MeterCalculator.latestReading(meter.id, readings)
+    }
+
+    val categoryLabel = stringResource(meter.category.labelRes)
+    val subtypeLabel = meter.subtype?.let { stringResource(it.labelRes) }
+    val typeLabel = if (meter.category == MeterCategory.WATER && subtypeLabel != null) {
+        "$categoryLabel · $subtypeLabel"
+    } else {
+        categoryLabel
+    }
+    val subtitle = "$typeLabel · " +
+        (if (latest != null) "последнее " else "начальное ") +
+        Formatters.formatReading(latest?.value ?: meter.initialReading, meter.unit)
+
+    val hasReading = info.reading != null
+    val hasCost = info.cost != null
+    val badgeText = when {
+        !hasReading -> "Ждёт показаний"
+        !hasCost -> "Нет тарифа"
+        else -> "Внесено"
+    }
+    val badgeColors = statusColors(ok = hasReading && hasCost)
 
     Card(
         onClick = onClick,
@@ -557,7 +598,8 @@ private fun MeterCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MeterTypeIcon(
-                    type = meter.type,
+                    category = meter.category,
+                    subtype = meter.subtype,
                     modifier = Modifier.size(52.dp),
                 )
                 Spacer(Modifier.width(14.dp))
@@ -573,7 +615,7 @@ private fun MeterCard(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -597,9 +639,9 @@ private fun MeterCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(3.dp))
-                    if (consumption != null) {
+                    if (info.reading != null) {
                         Text(
-                            text = "${Formatters.formatNumber(consumption, 3)} ${meter.unit}",
+                            text = "${Formatters.formatNumber(info.reading.consumption, 3)} ${meter.unit}",
                             style = MaterialTheme.typography.titleMedium,
                         )
                     } else {
@@ -613,9 +655,9 @@ private fun MeterCard(
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = if (cost != null) Formatters.formatMoney(cost) else "—",
+                        text = if (info.cost != null) Formatters.formatMoney(info.cost) else "—",
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (cost != null) {
+                        color = if (info.cost != null) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -623,8 +665,8 @@ private fun MeterCard(
                     )
                     Spacer(Modifier.height(4.dp))
                     StatusBadge(
-                        text = if (currentReading != null) "Внесено" else "Ждёт показаний",
-                        colors = okColors,
+                        text = badgeText,
+                        colors = badgeColors,
                     )
                 }
             }

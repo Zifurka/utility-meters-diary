@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -11,7 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -19,13 +22,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import ru.zifurka.metersdiary.data.local.AppDatabase
+import ru.zifurka.metersdiary.data.repository.MeterRepository
+import ru.zifurka.metersdiary.data.settings.SettingsRepository
 import ru.zifurka.metersdiary.ui.theme.MeterDiaryTheme
 import ru.zifurka.metersdiary.util.Formatters
-import java.time.YearMonth
 
 /**
- * Интеграционные UI-тесты на JVM (Robolectric + Compose Test).
- * Проверяют реальные переходы между экранами, диалоги и локальное сохранение.
+ * Интеграционные UI-тесты на JVM (Robolectric + Compose Test + in-memory Room).
+ * Проверяют навигацию, CRUD через интерфейс и локальное сохранение данных.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -35,20 +40,27 @@ class MeterDiaryUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private lateinit var application: Application
+    private lateinit var database: AppDatabase
+
     @Before
-    fun clearStorage() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences("meter_diary", Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .commit()
+    fun setUp() {
+        application = ApplicationProvider.getApplicationContext()
+        application.getSharedPreferences("user_settings", Context.MODE_PRIVATE).edit().clear().commit()
+        database = Room.inMemoryDatabaseBuilder(application, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
     }
 
     private fun launchApp() {
-        // Явно создаём свежую ViewModel для каждого теста, чтобы состояние
-        // предыдущего сценария не переходило в следующий.
-        val application = ApplicationProvider.getApplicationContext<Application>()
-        val viewModel = MetersViewModel(application)
+        val repository = MeterRepository(application, database)
+        val settingsRepository = SettingsRepository(application)
+        val viewModel = MetersViewModel(application, repository, settingsRepository)
         composeRule.setContent {
             MeterDiaryTheme {
                 MeterDiaryApp(viewModel = viewModel)
@@ -56,139 +68,199 @@ class MeterDiaryUiTest {
         }
     }
 
+    private fun waitForText(text: String, substring: Boolean = false) {
+        composeRule.waitUntil(timeoutMillis = 7_000) {
+            composeRule.onAllNodesWithText(text, substring = substring)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun waitForContentDescription(description: String) {
+        composeRule.waitUntil(timeoutMillis = 7_000) {
+            composeRule.onAllNodesWithContentDescription(description)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
-    fun addMeterEnterReadingAndOpenHistory() {
+    fun bottomNavigationSettingsAndDatabaseBrowserOpen() {
         launchApp()
+        waitForText("Добавить счётчик")
 
-        // Пустое состояние.
-        composeRule.onNodeWithText("Добавить счётчик").assertIsDisplayed().performClick()
+        // Экран настроек и сохранение выбранной темы в SharedPreferences.
+        composeRule.onNodeWithText("Настройки").performClick()
+        waitForText("Оформление")
+        composeRule.onNodeWithText("Тёмная").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            application.getSharedPreferences("user_settings", Context.MODE_PRIVATE)
+                .getString("theme_mode", null) == "DARK"
+        }
+        composeRule.onNodeWithText("Тарифы").assertIsDisplayed()
+        composeRule.onNodeWithText("Квитанции").assertIsDisplayed()
 
-        // Форма нового счётчика: заполняем только тариф, остальное подставлено по умолчанию.
-        composeRule.onNodeWithText("Новый счётчик").assertIsDisplayed()
-        composeRule.onNodeWithText("Тариф, ₽").performTextInput("50")
+        // Экран со списком всех записей в RecyclerView.
+        composeRule.onNodeWithText("Все данные (RecyclerView)").performScrollTo().performClick()
+        waitForText("Все данные")
+        composeRule.onNodeWithText("RecyclerView · счётчики, показания, тарифы, квитанции")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Счётчики: 0").assertIsDisplayed()
+        composeRule.onNodeWithText("Показания").performClick()
+        waitForText("Показания: 0")
+        composeRule.onNodeWithContentDescription("Назад").performClick()
+
+        // Возврат к вкладкам нижней навигации.
+        waitForText("Оформление")
+        composeRule.onNodeWithText("История").performClick()
+        waitForText("История пока пуста")
+        composeRule.onNodeWithText("Счётчики").performClick()
+        waitForText("Добавить счётчик")
+    }
+
+    @Test
+    fun fullCycleAddTariffAddMeterEnterReadingAndOpenHistory() {
+        launchApp()
+        waitForText("Добавить счётчик")
+
+        // 1. Добавляем тариф на холодную воду через раздел «Настройки → Тарифы».
+        composeRule.onNodeWithText("Настройки").performClick()
+        waitForText("Тарифы")
+        composeRule.onNodeWithText("Тарифы").performClick()
+        waitForText("Тарифы не добавлены")
+        composeRule.onNodeWithText("Добавить тариф").performClick()
+        waitForText("Новый тариф")
+        composeRule.onNodeWithText("Тариф за единицу, ₽").performTextInput("50")
+        composeRule.onNodeWithText("Добавить тариф").performScrollTo().performClick()
+        waitForText("${Formatters.formatMoney(50.0)} за 1 м³")
+        composeRule.onNodeWithContentDescription("Назад").performClick()
+        waitForText("Оформление")
+        composeRule.onNodeWithText("Счётчики").performClick()
+        waitForText("Добавить счётчик")
+
+        // 2. Добавляем счётчик Cold Water (по умолчанию: вода, холодная, м³, начальное 0).
+        composeRule.onNodeWithText("Добавить счётчик").performClick()
+        waitForText("Новый счётчик")
         composeRule.onNodeWithText("Добавить счётчик").performScrollTo().performClick()
-
-        // Главный экран: счётчик добавлен, показаний за месяц ещё нет.
-        composeRule.onNodeWithText("Мои счётчики").assertIsDisplayed()
-        composeRule.onNodeWithText("Холодная вода").assertIsDisplayed()
+        waitForText("Мои счётчики")
+        waitForText("Холодная вода")
         composeRule.onNodeWithText("Показания не внесены").assertIsDisplayed()
-        composeRule.onNodeWithText("Внесено 0 из 1 показания").assertIsDisplayed()
+        composeRule.onNodeWithText("Ждёт показаний").assertIsDisplayed()
         composeRule.onAllNodesWithText(Formatters.formatMoney(0.0))[0].assertIsDisplayed()
 
-        // Карточка счётчика и диалог ввода показания.
-        composeRule.onNodeWithText("Холодная вода").performClick()
-        composeRule.onNodeWithText("Внести показание").performClick()
-        composeRule.onNodeWithText("Текущий месяц").assertIsDisplayed()
-
-        // Отрицательное значение отклоняется валидацией.
+        // 3. Вносим показание: отрицательное значение отклоняется, 10 м³ принимается.
+        composeRule.onNodeWithContentDescription("Внести показание").performClick()
+        waitForText("Новое показание")
         composeRule.onNodeWithText("Показание").performTextInput("-5")
-        composeRule.onNodeWithText("Сохранить").performClick()
-        composeRule.onNodeWithText("Показание не может быть меньше предыдущего: 0 м³")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("Сохранить показание").performScrollTo().performClick()
+        waitForText("Показание не может быть меньше предыдущего: 0 м³")
 
-        // Исправляем на 10 м³: расход 10 м³, стоимость 10 × 50 = 500 ₽.
         composeRule.onNodeWithText("Показание").performTextReplacement("10")
-        composeRule.onNodeWithText("Сохранить").performClick()
-
+        composeRule.onNodeWithText("Сохранить показание").performClick()
+        waitForText("Мои счётчики")
+        waitForText("Все показания внесены")
+        waitForText("10 м³")
         val fiveHundred = Formatters.formatMoney(500.0)
-        composeRule.onAllNodesWithText("10 м³")[0].assertIsDisplayed()
+        waitForText(fiveHundred)
         composeRule.onAllNodesWithText(fiveHundred)[0].assertIsDisplayed()
 
-        // Возвращаемся на главный экран — сводка обновилась.
-        composeRule.onNodeWithContentDescription("Назад").performClick()
-        composeRule.onNodeWithText("Все показания внесены").assertIsDisplayed()
-        composeRule.onAllNodesWithText(fiveHundred)[0].assertIsDisplayed()
-
-        // Вкладка «История» показывает внесённое показание.
+        // 4. История показывает внесённое показание и рассчитанную стоимость.
         composeRule.onNodeWithText("История").performClick()
-        composeRule.onNodeWithText("История показаний").assertIsDisplayed()
-        composeRule.onNodeWithText("Всего за всё время").assertIsDisplayed()
-        composeRule.onAllNodesWithText("1 показание")[0].assertIsDisplayed()
+        waitForText("История показаний")
+        waitForText("Всего за всё время")
+        waitForText("1 показание")
         composeRule.onAllNodesWithText(fiveHundred)[0].assertIsDisplayed()
     }
 
     @Test
-    fun demoDataShowsSummaryMetersAndHistory() {
+    fun demoDataSummaryHistoryAndDatabaseBrowser() {
         launchApp()
+        waitForText("Добавить счётчик")
 
         composeRule.onNodeWithText("Посмотреть на демо-данных").performClick()
-
         val total = Formatters.formatMoney(2550.19)
-        composeRule.onNodeWithText("Мои счётчики").assertIsDisplayed()
+        waitForText("Мои счётчики")
+        waitForText(total)
         composeRule.onNodeWithText(total).assertIsDisplayed()
-        composeRule.onNodeWithText("Внесено 2 из 3 показаний").assertIsDisplayed()
+        waitForText("Внесено 2 из 3 показаний")
 
-        // Карточки трёх счётчиков и статусы показаний.
         composeRule.onNodeWithText("Холодная вода").assertIsDisplayed()
         composeRule.onNodeWithText("Горячая вода").assertIsDisplayed()
         composeRule.onNodeWithText("Электроэнергия").assertIsDisplayed()
+        waitForText("Ждёт показаний")
         composeRule.onNodeWithText("Ждёт показаний").assertIsDisplayed()
         composeRule.onAllNodesWithText("Внесено")[0].assertIsDisplayed()
         composeRule.onNodeWithText(Formatters.formatMoney(434.72)).assertIsDisplayed()
         composeRule.onNodeWithText(Formatters.formatMoney(2115.47)).assertIsDisplayed()
 
-        // Общая история по всем счётчикам.
+        // История по всем счётчикам.
         composeRule.onNodeWithText("История").performClick()
-        composeRule.onNodeWithText("История показаний").assertIsDisplayed()
-        composeRule.onNodeWithText("Всего за всё время").assertIsDisplayed()
+        waitForText("История показаний")
+        waitForText("Всего за всё время")
+        waitForText("14 показаний")
         composeRule.onNodeWithText("14 показаний").assertIsDisplayed()
 
-        // Возврат на вкладку счётчиков.
-        composeRule.onNodeWithText("Счётчики").performClick()
-        composeRule.onNodeWithText("Мои счётчики").assertIsDisplayed()
-    }
-
-    @Test
-    fun bottomNavigationOpensSettingsStubAndSwitchesTabs() {
-        launchApp()
-
-        // Вкладка «Настройки» открывает экран-заглушку с корректным макетом.
+        // Просмотр всех таблиц через RecyclerView-экран.
         composeRule.onNodeWithText("Настройки").performClick()
-        composeRule.onNodeWithText("Настройки скоро появятся").assertIsDisplayed()
-        composeRule.onNodeWithText("Оформление").assertIsDisplayed()
-        composeRule.onNodeWithText("Напоминания").assertIsDisplayed()
-        composeRule.onNodeWithText("Единицы и тарифы").assertIsDisplayed()
-
-        // Переход на соседнюю вкладку «История» и обратно.
-        composeRule.onNodeWithText("История").performClick()
-        composeRule.onNodeWithText("История пока пуста").assertIsDisplayed()
-        composeRule.onNodeWithText("Настройки").performClick()
-        composeRule.onNodeWithText("Настройки скоро появятся").assertIsDisplayed()
-
-        // Возврат на главную вкладку «Счётчики».
+        waitForText("Оформление")
+        composeRule.onNodeWithText("Все данные (RecyclerView)").performScrollTo().performClick()
+        waitForText("Все данные")
+        waitForText("Счётчики: 3")
+        composeRule.onNodeWithText("Показания").performClick()
+        waitForText("Показания: 14")
+        composeRule.onNodeWithText("Тарифы").performClick()
+        waitForText("Тарифы: 4")
+        composeRule.onNodeWithText("Квитанции").performClick()
+        waitForText("Квитанции: 3")
+        composeRule.onNodeWithContentDescription("Назад").performClick()
+        waitForText("Оформление")
         composeRule.onNodeWithText("Счётчики").performClick()
-        composeRule.onNodeWithText("Добавить счётчик").assertIsDisplayed()
+        waitForText("Мои счётчики")
     }
 
     @Test
     fun editTariffAndDeleteReadingRecalculateSummary() {
         launchApp()
+        waitForText("Добавить счётчик")
         composeRule.onNodeWithText("Посмотреть на демо-данных").performClick()
+        waitForText("Мои счётчики")
+        waitForText("Холодная вода")
 
-        // Открываем холодную воду и меняем тариф 57,20 → 100,00 ₽.
-        composeRule.onNodeWithText("Холодная вода").performClick()
-        composeRule.onNodeWithContentDescription("Редактировать счётчик").performClick()
-        composeRule.onNodeWithText("Редактировать").assertIsDisplayed()
-        composeRule.onNodeWithText("Тариф, ₽").performTextReplacement("100")
+        // Меняем тариф холодной воды через «Настройки → Тарифы»: 57,20 → 100,00 ₽.
+        composeRule.onNodeWithText("Настройки").performClick()
+        waitForText("Оформление")
+        composeRule.onNodeWithText("Тарифы").performClick()
+        waitForText("Вода · Холодная")
+        composeRule.onNodeWithText("Вода · Холодная").performClick()
+        waitForText("Редактировать тариф")
+        composeRule.onNodeWithText("57,2").assertIsDisplayed()
+        composeRule.onNodeWithText("57,2").performTextReplacement("100")
         composeRule.onNodeWithText("Сохранить изменения").performScrollTo().performClick()
-
-        // 7,6 м³ × 100 ₽ = 760,00 ₽.
-        val newColdCost = Formatters.formatMoney(760.0)
-        composeRule.onAllNodesWithText(newColdCost)[0].assertIsDisplayed()
-
-        // Открываем показание за текущий месяц и удаляем его.
-        composeRule.onNodeWithText(Formatters.formatMonth(YearMonth.now())).performClick()
-        composeRule.onNodeWithText("Показание за месяц").assertIsDisplayed()
-        composeRule.onNodeWithText("Удалить показание").performClick()
-        composeRule.onNodeWithText("Удалить показание?").assertIsDisplayed()
-        composeRule.onNodeWithText("Удалить").performClick()
-
-        // Месяц снова без показания: кнопка предлагает его внести.
-        composeRule.onNodeWithText("Внести показание").assertIsDisplayed()
-
-        // На главном экране остаётся только расчёт по электроэнергии.
+        waitForText("Вода · Холодная")
         composeRule.onNodeWithContentDescription("Назад").performClick()
-        composeRule.onNodeWithText("Внесено 1 из 3 показаний").assertIsDisplayed()
+        waitForText("Оформление")
+        composeRule.onNodeWithText("Счётчики").performClick()
+        waitForText("Мои счётчики")
+
+        // Открываем холодную воду: 7,6 м³ × 100 = 760,00 ₽.
+        composeRule.onNodeWithText("Холодная вода").performClick()
+        waitForText("Показания по месяцам")
+        val newColdCost = Formatters.formatMoney(760.0)
+        waitForText(newColdCost)
+
+        // Удаляем последнее (текущее) показание холодной воды.
+        waitForContentDescription("Удалить показание")
+        composeRule.onAllNodesWithContentDescription("Удалить показание")[0].performClick()
+        waitForText("Удалить показание?")
+        composeRule.onNodeWithText("Удалить").performClick()
+        composeRule.waitUntil(timeoutMillis = 7_000) {
+            composeRule.onAllNodesWithContentDescription("Удалить показание")
+                .fetchSemanticsNodes().size == 4
+        }
+
+        // На главном экране остаётся только расчёт по электроэнергии: 2 115,47 ₽.
+        composeRule.onNodeWithContentDescription("Назад").performClick()
+        waitForText("Мои счётчики")
+        waitForText("Внесено 1 из 3 показаний")
+        waitForText(Formatters.formatMoney(2115.47))
         composeRule.onAllNodesWithText(Formatters.formatMoney(2115.47))[0].assertIsDisplayed()
     }
 }

@@ -1,6 +1,7 @@
 package ru.zifurka.metersdiary.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,27 +46,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ru.zifurka.metersdiary.data.Meter
+import ru.zifurka.metersdiary.data.local.entity.Meter
+import ru.zifurka.metersdiary.data.local.entity.Reading
+import ru.zifurka.metersdiary.data.local.entity.Tariff
+import ru.zifurka.metersdiary.data.model.MeterCategory
 import ru.zifurka.metersdiary.domain.MeterCalculator
 import ru.zifurka.metersdiary.ui.components.ConfirmDialog
 import ru.zifurka.metersdiary.ui.components.MeterTypeIcon
 import ru.zifurka.metersdiary.ui.components.visualFor
 import ru.zifurka.metersdiary.util.Formatters
+import java.time.LocalDate
 import java.time.YearMonth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MeterDetailsScreen(
     meter: Meter?,
+    allReadings: List<Reading>,
+    tariffs: List<Tariff>,
+    isLoading: Boolean,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onDeleteMeter: () -> Unit,
-    onSaveReading: (YearMonth, Double) -> Unit,
-    onDeleteReading: (YearMonth) -> Unit,
+    onAddReading: (String) -> Unit,
+    onEditReading: (Long) -> Unit,
+    onDeleteReading: (Reading) -> Unit,
 ) {
     if (meter == null) {
         Scaffold(
@@ -92,14 +103,18 @@ fun MeterDetailsScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "Счётчик не найден",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = onBack) {
-                        Text("Вернуться назад")
+                if (isLoading) {
+                    CircularProgressIndicator()
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "Счётчик не найден",
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = onBack) {
+                            Text("Вернуться назад")
+                        }
                     }
                 }
             }
@@ -108,18 +123,21 @@ fun MeterDetailsScreen(
     }
 
     val currentMonth = remember { YearMonth.now() }
-    var showReadingDialog by remember(meter.id) { mutableStateOf(false) }
-    var readingMonth by remember(meter.id) { mutableStateOf(currentMonth) }
-    var pendingDeleteReading by remember(meter.id) { mutableStateOf<YearMonth?>(null) }
     var showDeleteMeterDialog by remember(meter.id) { mutableStateOf(false) }
+    var pendingDeleteReading by remember(meter.id) { mutableStateOf<Reading?>(null) }
 
-    val readings = remember(meter.readings) {
-        MeterCalculator.sortedReadings(meter).asReversed()
+    val meterReadings = remember(meter.id, allReadings) {
+        MeterCalculator.readingsForMeter(meter.id, allReadings).asReversed()
     }
-    val currentReading = MeterCalculator.readingFor(meter, currentMonth)
-    val currentConsumption = MeterCalculator.consumptionFor(meter, currentMonth)
-    val currentCost = MeterCalculator.costFor(meter, currentMonth)
-    val latest = MeterCalculator.latestReading(meter)
+    val latest = remember(meter.id, allReadings) {
+        MeterCalculator.latestReading(meter.id, allReadings)
+    }
+    val monthInfo = remember(meter, allReadings, tariffs, currentMonth) {
+        MeterCalculator.monthInfo(meter, allReadings, tariffs, currentMonth)
+    }
+    val currentTariff = remember(meter, tariffs) {
+        MeterCalculator.tariffFor(tariffs, meter, LocalDate.now())
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -173,39 +191,29 @@ fun MeterDetailsScreen(
             }
             item(key = "stats") {
                 MonthStatsRow(
-                    consumption = currentConsumption,
-                    cost = currentCost,
+                    consumption = monthInfo.reading?.consumption,
+                    cost = monthInfo.cost,
+                    hasReading = monthInfo.reading != null,
                     unit = meter.unit,
                     month = currentMonth,
                 )
             }
             item(key = "action") {
                 Button(
-                    onClick = {
-                        readingMonth = currentMonth
-                        showReadingDialog = true
-                    },
+                    onClick = { onAddReading(meter.id) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
                 ) {
                     Icon(
-                        imageVector = if (currentReading != null) {
-                            Icons.Rounded.Edit
-                        } else {
-                            Icons.Rounded.Add
-                        },
+                        imageVector = Icons.Rounded.Add,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (currentReading != null) {
-                            "Изменить показание"
-                        } else {
-                            "Внести показание"
-                        },
+                        text = "Внести показание",
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
@@ -229,7 +237,7 @@ fun MeterDetailsScreen(
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     ) {
                         Text(
-                            text = readings.size.toString(),
+                            text = meterReadings.size.toString(),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -238,22 +246,21 @@ fun MeterDetailsScreen(
                 }
             }
 
-            if (readings.isEmpty()) {
+            if (meterReadings.isEmpty()) {
                 item(key = "readings-empty") {
                     EmptyReadingsCard()
                 }
             } else {
                 items(
-                    items = readings,
-                    key = { it.month.toString() },
-                ) { point ->
+                    items = meterReadings,
+                    key = { it.id },
+                ) { reading ->
                     ReadingRowCard(
                         meter = meter,
-                        point = point,
-                        onClick = {
-                            readingMonth = point.month
-                            showReadingDialog = true
-                        },
+                        reading = reading,
+                        cost = MeterCalculator.costFor(reading, meter, tariffs),
+                        onClick = { onEditReading(reading.id) },
+                        onDelete = { pendingDeleteReading = reading },
                     )
                 }
             }
@@ -266,7 +273,7 @@ fun MeterDetailsScreen(
                 )
             }
             item(key = "params") {
-                MeterParamsCard(meter)
+                MeterParamsCard(meter = meter, tariff = currentTariff)
             }
             item(key = "footnote") {
                 Text(
@@ -282,26 +289,14 @@ fun MeterDetailsScreen(
         }
     }
 
-    if (showReadingDialog) {
-        ReadingDialog(
-            meter = meter,
-            initialMonth = readingMonth,
-            onDismiss = { showReadingDialog = false },
-            onSave = { month, value -> onSaveReading(month, value) },
-            onDelete = { month ->
-                showReadingDialog = false
-                pendingDeleteReading = month
-            },
-        )
-    }
-
-    pendingDeleteReading?.let { month ->
+    pendingDeleteReading?.let { reading ->
         ConfirmDialog(
             title = "Удалить показание?",
-            text = "Показание за ${Formatters.formatMonthLower(month)} будет удалено. Расход за последующие месяцы пересчитается автоматически.",
+            text = "Показание от ${Formatters.formatDate(reading.date)} будет удалено. " +
+                "Расход для последующих показаний пересчитается автоматически.",
             confirmText = "Удалить",
             onConfirm = {
-                onDeleteReading(month)
+                onDeleteReading(reading)
                 pendingDeleteReading = null
             },
             onDismiss = { pendingDeleteReading = null },
@@ -325,15 +320,20 @@ fun MeterDetailsScreen(
 @Composable
 private fun MeterHeroCard(
     meter: Meter,
-    latest: MeterCalculator.ReadingPoint?,
+    latest: Reading?,
 ) {
-    val visual = visualFor(meter.type)
-    val subtitle = buildString {
-        append(meter.type.label)
-        if (meter.serialNumber.isNotBlank()) {
-            append(" · № ")
-            append(meter.serialNumber)
-        }
+    val visual = visualFor(meter.category, meter.subtype)
+    val categoryLabel = stringResource(meter.category.labelRes)
+    val subtypeLabel = meter.subtype?.let { stringResource(it.labelRes) }
+    val typeLabel = if (meter.category == MeterCategory.WATER && subtypeLabel != null) {
+        "$categoryLabel · $subtypeLabel"
+    } else {
+        categoryLabel
+    }
+    val subtitle = if (meter.serialNumber.isNotBlank()) {
+        "$typeLabel · № ${meter.serialNumber}"
+    } else {
+        typeLabel
     }
 
     Box(
@@ -356,7 +356,8 @@ private fun MeterHeroCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MeterTypeIcon(
-                    type = meter.type,
+                    category = meter.category,
+                    subtype = meter.subtype,
                     modifier = Modifier.size(58.dp),
                     iconSize = 30.dp,
                     corner = 18.dp,
@@ -395,7 +396,7 @@ private fun MeterHeroCard(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = if (latest != null) {
-                    "За ${Formatters.formatMonthLower(latest.month)}"
+                    "За ${Formatters.formatMonthLower(YearMonth.from(latest.date))} · ${Formatters.formatDate(latest.date)}"
                 } else {
                     "Отсчёт для первого расчёта"
                 },
@@ -410,6 +411,7 @@ private fun MeterHeroCard(
 private fun MonthStatsRow(
     consumption: Double?,
     cost: Double?,
+    hasReading: Boolean,
     unit: String,
     month: YearMonth,
 ) {
@@ -425,13 +427,13 @@ private fun MonthStatsRow(
             } else {
                 "—"
             },
-            caption = if (consumption != null) "по счётчику" else "нет показаний",
+            caption = if (hasReading) "по счётчику" else "нет показаний",
         )
         StatCard(
             modifier = Modifier.weight(1f),
             label = "Стоимость за месяц",
             value = if (cost != null) Formatters.formatMoney(cost) else "—",
-            caption = if (cost != null) "по тарифу" else "нет расчёта",
+            caption = if (cost != null) "по тарифу" else if (hasReading) "тариф не задан" else "нет расчёта",
         )
     }
 }
@@ -521,14 +523,12 @@ private fun EmptyReadingsCard() {
 @Composable
 private fun ReadingRowCard(
     meter: Meter,
-    point: MeterCalculator.ReadingPoint,
+    reading: Reading,
+    cost: Double?,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
 ) {
-    val consumption = MeterCalculator.consumptionFor(meter, point.month) ?: 0.0
-    val cost = MeterCalculator.costFor(meter, point.month) ?: 0.0
-
     Card(
-        onClick = onClick,
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -536,7 +536,8 @@ private fun ReadingRowCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .clickable(onClick = onClick)
+                .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -556,29 +557,42 @@ private fun ReadingRowCard(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = Formatters.formatMonth(point.month),
+                    text = Formatters.formatDate(reading.date),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${Formatters.formatReading(point.value, meter.unit)} · расход " +
-                        "${Formatters.formatNumber(consumption, 3)} ${meter.unit}",
+                    text = "${Formatters.formatReading(reading.value, meter.unit)} · расход " +
+                        "${Formatters.formatNumber(reading.consumption, 3)} ${meter.unit}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (!reading.confirmed) {
+                    Text(
+                        text = "Не подтверждено",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = Formatters.formatMoney(cost),
+                    text = if (cost != null) Formatters.formatMoney(cost) else "—",
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (cost != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(2.dp))
                 Text(
                     text = "изменить",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Rounded.Delete,
+                    contentDescription = "Удалить показание",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -586,7 +600,18 @@ private fun ReadingRowCard(
 }
 
 @Composable
-private fun MeterParamsCard(meter: Meter) {
+private fun MeterParamsCard(
+    meter: Meter,
+    tariff: Tariff?,
+) {
+    val categoryLabel = stringResource(meter.category.labelRes)
+    val subtypeLabel = meter.subtype?.let { stringResource(it.labelRes) }
+    val typeLabel = if (meter.category == MeterCategory.WATER && subtypeLabel != null) {
+        "$categoryLabel · $subtypeLabel"
+    } else {
+        categoryLabel
+    }
+
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -597,11 +622,11 @@ private fun MeterParamsCard(meter: Meter) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            ParamRow(label = "Тип", value = meter.type.label)
+            ParamRow(label = "Тип", value = typeLabel)
             ParamDivider()
             ParamRow(
                 label = "Тариф",
-                value = "${Formatters.formatMoney(meter.tariff)} / ${meter.unit}",
+                value = tariff?.let { "${Formatters.formatMoney(it.rate)} / ${meter.unit}" } ?: "Не задан",
             )
             ParamDivider()
             ParamRow(
@@ -610,8 +635,23 @@ private fun MeterParamsCard(meter: Meter) {
             )
             ParamDivider()
             ParamRow(
-                label = "Серийный номер",
+                label = "Заводской номер",
                 value = meter.serialNumber.ifBlank { "—" },
+            )
+            ParamDivider()
+            ParamRow(
+                label = "Дата установки",
+                value = meter.installationDate?.let(Formatters::formatDate) ?: "—",
+            )
+            ParamDivider()
+            ParamRow(
+                label = "Дата поверки",
+                value = meter.verificationDate?.let(Formatters::formatDate) ?: "—",
+            )
+            ParamDivider()
+            ParamRow(
+                label = "Место установки",
+                value = meter.location.ifBlank { "—" },
             )
         }
     }

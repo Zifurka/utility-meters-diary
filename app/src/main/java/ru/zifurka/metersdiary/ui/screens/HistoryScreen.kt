@@ -39,7 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ru.zifurka.metersdiary.data.Meter
+import ru.zifurka.metersdiary.data.local.entity.Tariff
+import ru.zifurka.metersdiary.data.local.model.ReadingWithMeter
 import ru.zifurka.metersdiary.domain.MeterCalculator
 import ru.zifurka.metersdiary.ui.components.AppBottomBar
 import ru.zifurka.metersdiary.ui.components.AppTab
@@ -49,11 +50,14 @@ import ru.zifurka.metersdiary.util.Formatters
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
-    meters: List<Meter>,
+    readings: List<ReadingWithMeter>,
+    tariffs: List<Tariff>,
     onOpenMeter: (String) -> Unit,
     onSelectTab: (AppTab) -> Unit,
 ) {
-    val months = remember(meters) { MeterCalculator.historyByMonth(meters) }
+    val months = remember(readings, tariffs) {
+        MeterCalculator.historyByMonth(readings, tariffs)
+    }
     val totalRecords = remember(months) { months.sumOf { it.records.size } }
     val totalCost = remember(months) { months.sumOf { it.totalCost } }
 
@@ -159,7 +163,7 @@ fun HistoryScreen(
                 }
                 item(key = "footnote") {
                     Text(
-                        text = "Суммы рассчитаны по тарифам, указанным в карточках счётчиков, и носят справочный характер.",
+                        text = "Суммы рассчитаны по тарифам, действующим на дату показания, и носят справочный характер.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -290,12 +294,13 @@ private fun MonthHistoryCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable { onOpenMeter(record.meterId) }
+                        .clickable { onOpenMeter(record.meter.id) }
                         .padding(horizontal = 4.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MeterTypeIcon(
-                        type = record.type,
+                        category = record.meter.category,
+                        subtype = record.meter.subtype,
                         modifier = Modifier.size(40.dp),
                         iconSize = 22.dp,
                         corner = 12.dp,
@@ -303,24 +308,36 @@ private fun MonthHistoryCard(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = record.meterName,
+                            text = record.meter.name,
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "${Formatters.formatReading(record.reading, record.unit)} · расход " +
-                                "${Formatters.formatNumber(record.consumption, 3)} ${record.unit}",
+                            text = "${Formatters.formatDate(record.reading.date)} · " +
+                                "${Formatters.formatReading(record.reading.value, record.meter.unit)} · расход " +
+                                "${Formatters.formatNumber(record.reading.consumption, 3)} ${record.meter.unit}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (!record.reading.confirmed) {
+                            Text(
+                                text = "Не подтверждено",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = Formatters.formatMoney(record.cost),
+                        text = if (record.cost != null) Formatters.formatMoney(record.cost) else "—",
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = if (record.cost != null) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     )
                 }
                 if (index < group.records.lastIndex) {

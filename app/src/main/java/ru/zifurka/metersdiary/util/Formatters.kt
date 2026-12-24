@@ -4,7 +4,9 @@ import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
+import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Currency
 import java.util.Locale
@@ -17,6 +19,7 @@ object Formatters {
 
     private val RU: Locale = Locale.forLanguageTag("ru")
     private val RUB: Currency = Currency.getInstance("RUB")
+    private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy", RU)
 
     /** Число с разделителями разрядов и без лишних нулей: 1234.5 -> «1 234,5». */
     fun formatNumber(value: Double, maxFractionDigits: Int = 3): String {
@@ -60,6 +63,9 @@ object Formatters {
         if (normalized.isEmpty()) return null
         return normalized.toDoubleOrNull()?.takeIf { it.isFinite() }
     }
+
+    /** Дата в формате «24.12.2026». */
+    fun formatDate(date: LocalDate): String = DATE_FORMAT.format(date)
 
     /** «Декабрь 2026». */
     fun formatMonth(month: YearMonth): String {

@@ -1,4 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Счётчики ЖКХ</string>
+
+    <!-- Типы счётчиков и единицы измерения -->
+    <string name="meter_category_water">Вода</string>
+    <string name="meter_category_electricity">Электричество</string>
+    <string name="meter_category_gas">Газ</string>
+    <string name="meter_category_heat">Тепло</string>
+
+    <string name="water_subtype_cold">Холодная</string>
+    <string name="water_subtype_hot">Горячая</string>
+
+    <string name="meter_default_water">Вода</string>
+    <string name="meter_default_cold_water">Холодная вода</string>
+    <string name="meter_default_hot_water">Горячая вода</string>
+    <string name="meter_default_electricity">Электроэнергия</string>
+    <string name="meter_default_gas">Газ</string>
+    <string name="meter_default_heat">Отопление</string>
+
+    <string name="unit_cubic_meter">м³</string>
+    <string name="unit_kwh">кВт·ч</string>
+    <string name="unit_gcal">Гкал</string>
+
+    <!-- Демонстрационные данные -->
+    <string name="demo_location_bathroom">Ванная комната</string>
+    <string name="demo_location_kitchen">Кухня</string>
+    <string name="demo_location_hallway">Прихожая</string>
 </resources>

@@ -1,5 +1,6 @@
 package ru.zifurka.metersdiary.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,64 +45,108 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import ru.zifurka.metersdiary.data.Meter
-import ru.zifurka.metersdiary.data.MeterType
+import ru.zifurka.metersdiary.R
+import ru.zifurka.metersdiary.data.local.entity.Meter
+import ru.zifurka.metersdiary.data.local.entity.Reading
+import ru.zifurka.metersdiary.data.model.MeterCategory
+import ru.zifurka.metersdiary.data.model.WaterSubtype
 import ru.zifurka.metersdiary.domain.MeterCalculator
+import ru.zifurka.metersdiary.ui.components.AppDateField
 import ru.zifurka.metersdiary.ui.components.InfoNote
 import ru.zifurka.metersdiary.ui.components.visualFor
 import ru.zifurka.metersdiary.util.Formatters
+import java.time.LocalDate
 import java.util.UUID
+
+private fun defaultNameFor(
+    context: Context,
+    category: MeterCategory,
+    subtype: WaterSubtype?,
+): String = if (category == MeterCategory.WATER) {
+    context.getString((subtype ?: WaterSubtype.COLD).defaultNameRes)
+} else {
+    context.getString(category.defaultNameRes)
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MeterFormScreen(
     existing: Meter?,
+    existingReadings: List<Reading> = emptyList(),
     onBack: () -> Unit,
     onSave: (Meter) -> Unit,
 ) {
+    val context = LocalContext.current
     val formKey = existing?.id ?: "new"
+    val initialSubtype = existing?.subtype ?: if (existing?.category == MeterCategory.WATER) {
+        WaterSubtype.COLD
+    } else {
+        null
+    }
 
-    var type by remember(formKey) { mutableStateOf(existing?.type ?: MeterType.COLD_WATER) }
+    var category by remember(formKey) {
+        mutableStateOf(existing?.category ?: MeterCategory.WATER)
+    }
+    var subtype by remember(formKey) { mutableStateOf(initialSubtype) }
     var name by remember(formKey) {
-        mutableStateOf(existing?.name ?: MeterType.COLD_WATER.defaultName)
+        mutableStateOf(existing?.name ?: defaultNameFor(context, MeterCategory.WATER, WaterSubtype.COLD))
     }
     var unit by remember(formKey) {
-        mutableStateOf(existing?.unit ?: MeterType.COLD_WATER.defaultUnit)
+        mutableStateOf(existing?.unit ?: context.getString(MeterCategory.WATER.defaultUnitRes))
     }
-    var tariff by remember(formKey) {
-        mutableStateOf(existing?.let { Formatters.formatInput(it.tariff) } ?: "")
-    }
+    var serialNumber by remember(formKey) { mutableStateOf(existing?.serialNumber ?: "") }
     var initialReading by remember(formKey) {
         mutableStateOf(existing?.let { Formatters.formatInput(it.initialReading) } ?: "0")
     }
-    var serialNumber by remember(formKey) {
-        mutableStateOf(existing?.serialNumber ?: "")
-    }
+    var installationDate by remember(formKey) { mutableStateOf(existing?.installationDate) }
+    var verificationDate by remember(formKey) { mutableStateOf(existing?.verificationDate) }
+    var location by remember(formKey) { mutableStateOf(existing?.location ?: "") }
 
     var nameError by remember(formKey) { mutableStateOf<String?>(null) }
     var unitError by remember(formKey) { mutableStateOf<String?>(null) }
-    var tariffError by remember(formKey) { mutableStateOf<String?>(null) }
     var initialError by remember(formKey) { mutableStateOf<String?>(null) }
+    var dateError by remember(formKey) { mutableStateOf<String?>(null) }
 
-    fun selectType(newType: MeterType) {
-        if (newType == type) return
-        if (name.isBlank() || name == type.defaultName) name = newType.defaultName
-        if (unit.isBlank() || unit == type.defaultUnit) unit = newType.defaultUnit
-        type = newType
+    fun selectCategory(newCategory: MeterCategory) {
+        if (newCategory == category) return
+        val oldSubtype = subtype
+        val newSubtype = if (newCategory == MeterCategory.WATER) {
+            subtype ?: WaterSubtype.COLD
+        } else {
+            null
+        }
+        if (name.isBlank() || name == defaultNameFor(context, category, oldSubtype)) {
+            name = defaultNameFor(context, newCategory, newSubtype)
+        }
+        if (unit.isBlank() || unit == context.getString(category.defaultUnitRes)) {
+            unit = context.getString(newCategory.defaultUnitRes)
+        }
+        category = newCategory
+        subtype = newSubtype
         nameError = null
         unitError = null
     }
 
+    fun selectSubtype(newSubtype: WaterSubtype) {
+        if (newSubtype == subtype) return
+        if (name.isBlank() || name == defaultNameFor(context, MeterCategory.WATER, subtype)) {
+            name = defaultNameFor(context, MeterCategory.WATER, newSubtype)
+        }
+        subtype = newSubtype
+        nameError = null
+    }
+
     val submit: () -> Unit = {
-        val tariffValue = Formatters.parseInput(tariff)
-        val initialValue = Formatters.parseInput(initialReading)
+        val readingValue = Formatters.parseInput(initialReading)
         val trimmedName = name.trim()
         val trimmedUnit = unit.trim()
-        val earliestReading = existing?.let { MeterCalculator.sortedReadings(it).firstOrNull() }
+        val earliestReading = existingReadings.minByOrNull { it.date }
 
         nameError = when {
             trimmedName.isEmpty() -> "Введите название"
@@ -113,37 +158,35 @@ fun MeterFormScreen(
             trimmedUnit.length > 12 -> "Не длиннее 12 символов"
             else -> null
         }
-        tariffError = when {
-            tariffValue == null -> "Введите тариф числом"
-            tariffValue <= 0.0 -> "Тариф должен быть > 0"
-            else -> null
-        }
         initialError = when {
-            initialValue == null -> "Введите показание числом"
-            initialValue < 0.0 -> "Показание не может быть отрицательным"
-            earliestReading != null && initialValue > earliestReading.value -> {
+            readingValue == null -> "Введите показание числом"
+            readingValue < 0.0 -> "Показание не может быть отрицательным"
+            earliestReading != null && readingValue > earliestReading.value -> {
                 "Не больше первого показания: " +
-                    Formatters.formatReading(earliestReading.value, existing.unit)
+                    Formatters.formatReading(earliestReading.value, existing?.unit ?: trimmedUnit)
             }
             else -> null
         }
+        dateError = when {
+            installationDate != null && verificationDate != null && verificationDate!!.isBefore(installationDate) ->
+                "Дата поверки не может быть раньше даты установки"
+            else -> null
+        }
 
-        if (
-            nameError == null &&
-            unitError == null &&
-            tariffError == null &&
-            initialError == null
-        ) {
+        if (nameError == null && unitError == null && initialError == null && dateError == null) {
             onSave(
                 Meter(
                     id = existing?.id ?: UUID.randomUUID().toString(),
                     name = trimmedName,
-                    type = type,
-                    unit = trimmedUnit,
-                    tariff = tariffValue!!,
-                    initialReading = initialValue!!,
+                    category = category,
+                    subtype = if (category == MeterCategory.WATER) subtype else null,
                     serialNumber = serialNumber.trim(),
-                    readings = existing?.readings ?: emptyMap(),
+                    unit = trimmedUnit,
+                    initialReading = readingValue!!,
+                    installationDate = installationDate,
+                    verificationDate = verificationDate,
+                    location = location.trim(),
+                    photoUri = existing?.photoUri,
                 ),
             )
         }
@@ -195,12 +238,29 @@ fun MeterFormScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    MeterType.entries.forEach { item ->
-                        TypeChip(
-                            type = item,
-                            selected = item == type,
-                            onClick = { selectType(item) },
+                    MeterCategory.entries.forEach { item ->
+                        CategoryChip(
+                            category = item,
+                            selected = item == category,
+                            onClick = { selectCategory(item) },
                         )
+                    }
+                }
+                if (category == MeterCategory.WATER) {
+                    Text(
+                        text = "Подтип воды",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WaterSubtype.entries.forEach { item ->
+                            SubtypeChip(
+                                subtype = item,
+                                selected = item == subtype,
+                                onClick = { selectSubtype(item) },
+                            )
+                        }
                     }
                 }
             }
@@ -231,7 +291,6 @@ fun MeterFormScreen(
                         unitError = null
                     },
                     label = { Text("Ед. изм.") },
-                    placeholder = { Text("м³") },
                     supportingText = { Text(unitError ?: "м³, кВт·ч…") },
                     isError = unitError != null,
                     singleLine = true,
@@ -239,20 +298,12 @@ fun MeterFormScreen(
                     modifier = Modifier.weight(0.42f),
                 )
                 OutlinedTextField(
-                    value = tariff,
-                    onValueChange = {
-                        tariff = it
-                        tariffError = null
-                    },
-                    label = { Text("Тариф, ₽") },
-                    placeholder = { Text("0,00") },
-                    supportingText = { Text(tariffError ?: "за 1 единицу") },
-                    isError = tariffError != null,
+                    value = serialNumber,
+                    onValueChange = { if (it.length <= 32) serialNumber = it },
+                    label = { Text("Заводской номер") },
+                    placeholder = { Text("Необязательно") },
+                    supportingText = { Text("С корпуса или из квитанции") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Next,
-                    ),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(0.58f),
                 )
@@ -271,7 +322,7 @@ fun MeterFormScreen(
                         initialError ?: if (existing == null) {
                             "Значение счётчика на момент начала учёта"
                         } else {
-                            "От него считается расход в первом месяце"
+                            "От него считается расход в первом показании"
                         },
                     )
                 },
@@ -285,20 +336,49 @@ fun MeterFormScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            AppDateField(
+                label = "Дата установки",
+                date = installationDate,
+                onDateSelected = {
+                    installationDate = it
+                    dateError = null
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                AppDateField(
+                    label = "Дата поверки",
+                    date = verificationDate,
+                    onDateSelected = {
+                        verificationDate = it
+                        dateError = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (dateError != null) {
+                    Text(
+                        text = dateError!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
+            }
+
             OutlinedTextField(
-                value = serialNumber,
-                onValueChange = { if (it.length <= 32) serialNumber = it },
-                label = { Text("Серийный номер") },
-                placeholder = { Text("Необязательно") },
-                supportingText = { Text("Указан на корпусе счётчика или в квитанции") },
+                value = location,
+                onValueChange = { location = it },
+                label = { Text("Место установки") },
+                placeholder = { Text("Например, Кухня") },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
 
             InfoNote(
-                text = "Расход за месяц = новое показание − предыдущее. Стоимость = расход × тариф. " +
-                    "Если изменить тариф, суммы по всем месяцам пересчитаются автоматически.",
+                text = "Для расчёта стоимости показаний используется тариф, действующий для типа счётчика на дату показания. " +
+                    "Тарифы можно добавить в разделе «Настройки → Тарифы».",
             )
 
             Spacer(Modifier.height(2.dp))
@@ -326,24 +406,59 @@ fun MeterFormScreen(
 }
 
 @Composable
-private fun TypeChip(
-    type: MeterType,
+private fun CategoryChip(
+    category: MeterCategory,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val visual = visualFor(type)
+    ChoiceChip(
+        label = stringResource(category.labelRes),
+        selected = selected,
+        onClick = onClick,
+        leading = {
+            val visual = visualFor(category)
+            Icon(
+                imageVector = visual.icon,
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.onPrimary else visual.tint,
+                modifier = Modifier.size(18.dp),
+            )
+        },
+    )
+}
+
+@Composable
+private fun SubtypeChip(
+    subtype: WaterSubtype,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    ChoiceChip(
+        label = stringResource(subtype.labelRes),
+        selected = selected,
+        onClick = onClick,
+        leading = {
+            val visual = visualFor(MeterCategory.WATER, subtype)
+            Icon(
+                imageVector = visual.icon,
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.onPrimary else visual.tint,
+                modifier = Modifier.size(18.dp),
+            )
+        },
+    )
+}
+
+@Composable
+private fun ChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    leading: (@Composable () -> Unit)? = null,
+) {
     val shape = RoundedCornerShape(50)
-    val container = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-    val content = if (selected) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val iconTint = if (selected) MaterialTheme.colorScheme.onPrimary else visual.tint
+    val container = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     val borderColor = if (selected) Color.Transparent else MaterialTheme.colorScheme.outlineVariant
 
     Row(
@@ -356,15 +471,12 @@ private fun TypeChip(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = visual.icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(6.dp))
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(6.dp))
+        }
         Text(
-            text = type.label,
+            text = label,
             style = MaterialTheme.typography.labelLarge,
             color = content,
         )

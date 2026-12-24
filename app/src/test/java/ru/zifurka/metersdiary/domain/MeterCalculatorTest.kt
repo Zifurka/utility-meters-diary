@@ -6,256 +6,316 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ru.zifurka.metersdiary.data.Meter
-import ru.zifurka.metersdiary.data.MeterType
+import ru.zifurka.metersdiary.data.local.entity.Meter
+import ru.zifurka.metersdiary.data.local.entity.Reading
+import ru.zifurka.metersdiary.data.local.entity.Tariff
+import ru.zifurka.metersdiary.data.local.model.ReadingWithMeter
+import ru.zifurka.metersdiary.data.model.MeterCategory
+import ru.zifurka.metersdiary.data.model.WaterSubtype
 import ru.zifurka.metersdiary.util.Formatters
+import java.time.LocalDate
 import java.time.YearMonth
 
 class MeterCalculatorTest {
 
     private fun meter(
-        initial: Double = 100.0,
-        tariff: Double = 50.0,
-        readings: Map<String, Double> = emptyMap(),
         id: String = "m1",
         name: String = "Холодная вода",
+        category: MeterCategory = MeterCategory.WATER,
+        subtype: WaterSubtype? = WaterSubtype.COLD,
+        initial: Double = 100.0,
+        unit: String = "м³",
     ) = Meter(
         id = id,
         name = name,
-        type = MeterType.COLD_WATER,
-        unit = "м³",
-        tariff = tariff,
+        category = category,
+        subtype = subtype,
+        unit = unit,
         initialReading = initial,
-        readings = readings,
     )
 
-    private fun month(year: Int, value: Int): YearMonth = YearMonth.of(year, value)
+    private fun reading(
+        id: Long = 0,
+        meterId: String = "m1",
+        date: LocalDate,
+        value: Double,
+        consumption: Double = 0.0,
+        confirmed: Boolean = true,
+    ) = Reading(
+        id = id,
+        meterId = meterId,
+        date = date,
+        value = value,
+        consumption = consumption,
+        confirmed = confirmed,
+    )
+
+    private fun tariff(
+        id: Long = 0,
+        category: MeterCategory = MeterCategory.WATER,
+        subtype: WaterSubtype? = null,
+        rate: Double,
+        start: LocalDate = LocalDate.of(2026, 1, 1),
+        end: LocalDate? = null,
+    ) = Tariff(
+        id = id,
+        category = category,
+        subtype = subtype,
+        rate = rate,
+        startDate = start,
+        endDate = end,
+    )
+
+    private fun date(year: Int, month: Int, day: Int): LocalDate = LocalDate.of(year, month, day)
+
+    private fun month(year: Int, month: Int): YearMonth = YearMonth.of(year, month)
 
     @Test
-    fun firstReadingUsesInitialReadingAsBaseline() {
-        val water = meter(initial = 100.0, readings = mapOf("2026-01" to 112.5))
+    fun recalculateConsumptionsUsesInitialValueAndChronologicalOrder() {
+        val coldWater = meter(initial = 100.0)
+        val unordered = listOf(
+            reading(id = 3, date = date(2026, 3, 10), value = 130.0),
+            reading(id = 1, date = date(2026, 1, 10), value = 110.0),
+            reading(id = 2, date = date(2026, 2, 10), value = 125.0),
+        )
 
-        val january = month(2026, 1)
+        val recalculated = MeterCalculator.recalculateConsumptions(coldWater, unordered)
 
-        assertEquals(112.5, MeterCalculator.readingFor(water, january)!!, 1e-9)
-        assertEquals(12.5, MeterCalculator.consumptionFor(water, january)!!, 1e-9)
-        assertEquals(625.0, MeterCalculator.costFor(water, january)!!, 1e-9)
+        assertEquals(listOf(1L, 2L, 3L), recalculated.map { it.id })
+        assertEquals(listOf(10.0, 15.0, 5.0), recalculated.map { it.consumption })
+        assertEquals(coldWater.initialReading, 100.0, 1e-9)
     }
 
     @Test
-    fun consumptionUsesNearestEarlierReading() {
-        val water = meter(
-            initial = 100.0,
-            readings = mapOf(
-                "2026-01" to 110.0,
-                "2026-03" to 130.0,
-                "2026-04" to 135.0,
-            ),
+    fun recalculateConsumptionsClampsBrokenDataToZero() {
+        val coldWater = meter(initial = 100.0)
+        val recalculated = MeterCalculator.recalculateConsumptions(
+            coldWater,
+            listOf(reading(id = 1, date = date(2026, 1, 10), value = 90.0)),
+        )
+        assertEquals(0.0, recalculated.single().consumption, 1e-9)
+    }
+
+    @Test
+    fun readingInMonthReturnsLatestReadingOfThatMonth() {
+        val readings = listOf(
+            reading(id = 1, date = date(2026, 1, 5), value = 110.0, consumption = 10.0),
+            reading(id = 2, date = date(2026, 1, 25), value = 118.0, consumption = 8.0),
+            reading(id = 3, date = date(2026, 2, 25), value = 125.0, consumption = 7.0),
         )
 
-        assertEquals(110.0, MeterCalculator.previousReading(water, month(2026, 2))!!, 1e-9)
-        assertEquals(130.0, MeterCalculator.previousReading(water, month(2026, 4))!!, 1e-9)
-        assertEquals(5.0, MeterCalculator.consumptionFor(water, month(2026, 4))!!, 1e-9)
-        assertEquals(250.0, MeterCalculator.costFor(water, month(2026, 4))!!, 1e-9)
+        val january = MeterCalculator.readingInMonth("m1", readings, month(2026, 1))
+        assertNotNull(january)
+        assertEquals(2L, january!!.id)
+        assertEquals(118.0, january.value, 1e-9)
+        assertNull(MeterCalculator.readingInMonth("m1", readings, month(2026, 3)))
+        assertNull(MeterCalculator.readingInMonth("other", readings, month(2026, 1)))
 
-        // За февраль показание не внесено — расход и стоимость не определены.
-        assertNull(MeterCalculator.readingFor(water, month(2026, 2)))
-        assertNull(MeterCalculator.consumptionFor(water, month(2026, 2)))
-        assertNull(MeterCalculator.costFor(water, month(2026, 2)))
+        assertEquals(
+            listOf(month(2026, 2), month(2026, 1)),
+            MeterCalculator.monthsWithReadings("m1", readings),
+        )
     }
 
     @Test
     fun latestReadingFallsBackToInitialValue() {
-        val empty = meter(initial = 42.0)
-        assertNull(MeterCalculator.latestReading(empty))
-        assertEquals(42.0, MeterCalculator.latestValue(empty), 1e-9)
+        val coldWater = meter(initial = 42.0)
+        assertNull(MeterCalculator.latestReading(coldWater.id, emptyList()))
+        assertEquals(42.0, MeterCalculator.latestValue(coldWater, emptyList()), 1e-9)
 
-        val filled = meter(
-            initial = 42.0,
-            readings = mapOf("2026-01" to 50.0, "2026-03" to 61.5, "2026-02" to 55.0),
+        val readings = listOf(
+            reading(id = 1, date = date(2026, 1, 10), value = 50.0),
+            reading(id = 2, date = date(2026, 3, 10), value = 61.5),
+            reading(id = 3, date = date(2026, 2, 10), value = 55.0),
         )
-        assertEquals(month(2026, 3), MeterCalculator.latestReading(filled)!!.month)
-        assertEquals(61.5, MeterCalculator.latestValue(filled), 1e-9)
+        assertEquals(date(2026, 3, 10), MeterCalculator.latestReading("m1", readings)!!.date)
+        assertEquals(61.5, MeterCalculator.latestValue(coldWater, readings), 1e-9)
     }
 
     @Test
-    fun outOfOrderAndInvalidKeysAreHandled() {
-        val water = meter(
-            initial = 100.0,
-            readings = mapOf(
-                "2026-03" to 130.0,
-                "not-a-month" to 999.0,
-                "2026-01" to 110.0,
-                "2026-02" to 125.0,
-            ),
+    fun tariffForMatchesCategorySubtypeAndValidityDates() {
+        val tariffs = listOf(
+            tariff(id = 1, category = MeterCategory.WATER, subtype = null, rate = 40.0),
+            tariff(id = 2, category = MeterCategory.WATER, subtype = WaterSubtype.COLD, rate = 50.0, end = date(2026, 2, 28)),
+            tariff(id = 3, category = MeterCategory.WATER, subtype = WaterSubtype.HOT, rate = 200.0),
+            tariff(id = 4, category = MeterCategory.ELECTRICITY, subtype = null, rate = 6.43),
+            tariff(id = 5, category = MeterCategory.WATER, subtype = WaterSubtype.COLD, rate = 60.0, start = date(2026, 4, 1)),
         )
 
-        val sorted = MeterCalculator.sortedReadings(water)
-        assertEquals(listOf("2026-01", "2026-02", "2026-03"), sorted.map { it.month.toString() })
-        assertEquals(15.0, MeterCalculator.consumptionFor(water, month(2026, 2))!!, 1e-9)
-        assertEquals(5.0, MeterCalculator.consumptionFor(water, month(2026, 3))!!, 1e-9)
+        assertEquals(50.0, MeterCalculator.tariffFor(tariffs, MeterCategory.WATER, WaterSubtype.COLD, date(2026, 1, 15))!!.rate, 1e-9)
+        // Специальный тариф на холодную воду закончился — действует общий тариф на воду.
+        assertEquals(40.0, MeterCalculator.tariffFor(tariffs, MeterCategory.WATER, WaterSubtype.COLD, date(2026, 3, 15))!!.rate, 1e-9)
+        // С апреля действует новый тариф на холодную воду.
+        assertEquals(60.0, MeterCalculator.tariffFor(tariffs, MeterCategory.WATER, WaterSubtype.COLD, date(2026, 4, 15))!!.rate, 1e-9)
+        assertEquals(200.0, MeterCalculator.tariffFor(tariffs, MeterCategory.WATER, WaterSubtype.HOT, date(2026, 3, 15))!!.rate, 1e-9)
+        assertEquals(6.43, MeterCalculator.tariffFor(tariffs, MeterCategory.ELECTRICITY, null, date(2026, 3, 15))!!.rate, 1e-9)
+        assertNull(MeterCalculator.tariffFor(tariffs, MeterCategory.GAS, null, date(2026, 3, 15)))
     }
 
     @Test
-    fun validationRejectsReadingBelowPrevious() {
-        val water = meter(
-            initial = 100.0,
-            readings = mapOf("2026-01" to 120.0, "2026-03" to 140.0),
+    fun monthInfoAndSummaryUseTariffActiveOnReadingDate() {
+        val coldWater = meter(id = "cold", initial = 100.0, subtype = WaterSubtype.COLD)
+        val hotWater = meter(id = "hot", name = "Горячая вода", initial = 50.0, subtype = WaterSubtype.HOT)
+        val readings = listOf(
+            reading(id = 1, meterId = "cold", date = date(2026, 1, 15), value = 110.0, consumption = 10.0),
+            reading(id = 2, meterId = "cold", date = date(2026, 4, 15), value = 130.0, consumption = 20.0),
+        )
+        val tariffs = listOf(
+            tariff(category = MeterCategory.WATER, subtype = WaterSubtype.COLD, rate = 50.0, start = date(2026, 1, 1), end = date(2026, 3, 31)),
+            tariff(category = MeterCategory.WATER, subtype = WaterSubtype.COLD, rate = 70.0, start = date(2026, 4, 1)),
+            tariff(category = MeterCategory.WATER, subtype = WaterSubtype.HOT, rate = 200.0),
         )
 
-        val error = MeterCalculator.validateReading(water, month(2026, 2), 119.9)
-        assertNotNull(error)
-        assertTrue(error!!.contains("меньше предыдущего"))
+        val january = MeterCalculator.monthInfo(coldWater, readings, tariffs, month(2026, 1))
+        assertEquals(10.0, january.reading!!.consumption, 1e-9)
+        assertEquals(50.0, january.tariff!!.rate, 1e-9)
+        assertEquals(500.0, january.cost!!, 1e-9)
 
-        val initialError = MeterCalculator.validateReading(water, month(2025, 12), 99.0)
-        assertNotNull(initialError)
-        assertTrue(initialError!!.contains("меньше предыдущего"))
-    }
+        val april = MeterCalculator.monthInfo(coldWater, readings, tariffs, month(2026, 4))
+        assertEquals(1400.0, april.cost!!, 1e-9)
 
-    @Test
-    fun validationRejectsReadingAboveNext() {
-        val water = meter(
-            initial = 100.0,
-            readings = mapOf("2026-01" to 120.0, "2026-03" to 140.0),
-        )
-
-        val error = MeterCalculator.validateReading(water, month(2026, 2), 140.1)
-        assertNotNull(error)
-        assertTrue(error!!.contains("больше следующего"))
-
-        val januaryError = MeterCalculator.validateReading(water, month(2026, 1), 141.0)
-        assertNotNull(januaryError)
-        assertTrue(januaryError!!.contains("больше следующего"))
-    }
-
-    @Test
-    fun validationAcceptsValuesBetweenNeighbours() {
-        val water = meter(
-            initial = 100.0,
-            readings = mapOf("2026-01" to 120.0, "2026-03" to 140.0),
-        )
-
-        assertNull(MeterCalculator.validateReading(water, month(2026, 2), 120.0))
-        assertNull(MeterCalculator.validateReading(water, month(2026, 2), 130.0))
-        assertNull(MeterCalculator.validateReading(water, month(2026, 2), 140.0))
-        // Перезапись существующего показания тем же значением допустима.
-        assertNull(MeterCalculator.validateReading(water, month(2026, 1), 120.0))
-        assertNull(MeterCalculator.validateReading(water, month(2026, 4), 140.0))
-    }
-
-    @Test
-    fun validationRejectsNonFiniteValues() {
-        val water = meter()
-        assertEquals(
-            "Введите корректное число",
-            MeterCalculator.validateReading(water, month(2026, 1), Double.NaN),
-        )
-        assertEquals(
-            "Введите корректное число",
-            MeterCalculator.validateReading(water, month(2026, 1), Double.POSITIVE_INFINITY),
-        )
-    }
-
-    @Test
-    fun summaryCountsOnlyMetersWithReadingForMonth() {
-        val january = month(2026, 1)
-        val cold = meter(
-            id = "cold",
-            name = "Холодная вода",
-            initial = 100.0,
-            tariff = 50.0,
-            readings = mapOf("2026-01" to 110.0),
-        )
-        val hot = meter(
-            id = "hot",
-            name = "Горячая вода",
-            initial = 50.0,
-            tariff = 200.0,
-            readings = mapOf("2025-12" to 55.0),
-        )
-
-        val partial = MeterCalculator.summary(listOf(cold, hot), january)
-        assertEquals(1, partial.enteredCount)
-        assertEquals(2, partial.totalCount)
-        assertEquals(500.0, partial.totalCost, 1e-9)
-        assertEquals(0.5f, partial.progress, 1e-6f)
-        assertFalse(partial.allEntered)
-
-        val full = MeterCalculator.summary(
-            listOf(cold, hot.copy(readings = hot.readings + ("2026-01" to 60.0))),
-            january,
-        )
-        assertEquals(2, full.enteredCount)
-        assertEquals(1500.0, full.totalCost, 1e-9)
-        assertEquals(1f, full.progress, 1e-6f)
-        assertTrue(full.allEntered)
-    }
-
-    @Test
-    fun summaryOfEmptyListIsZero() {
-        val summary = MeterCalculator.summary(emptyList(), month(2026, 1))
-        assertEquals(0, summary.enteredCount)
-        assertEquals(0, summary.totalCount)
-        assertEquals(0.0, summary.totalCost, 1e-9)
+        val summary = MeterCalculator.summary(listOf(coldWater, hotWater), readings, tariffs, month(2026, 1))
+        assertEquals(1, summary.enteredCount)
+        assertEquals(2, summary.totalCount)
+        assertEquals(500.0, summary.totalCost, 1e-9)
+        assertEquals(0.5f, summary.progress, 1e-6f)
         assertFalse(summary.allEntered)
+        assertNull(MeterCalculator.monthInfo(hotWater, readings, tariffs, month(2026, 1)).reading)
     }
 
     @Test
-    fun historyGroupsRecordsByMonthFromNewToOld() {
-        val february = month(2026, 2)
-        val january = month(2026, 1)
-        val cold = meter(
-            id = "cold",
-            name = "Холодная вода",
-            initial = 100.0,
-            tariff = 10.0,
-            readings = mapOf("2026-01" to 110.0, "2026-02" to 125.0),
+    fun readingWithoutTariffIsCountedAsEnteredButHasNoCost() {
+        val gas = meter(
+            id = "gas",
+            name = "Газ",
+            category = MeterCategory.GAS,
+            subtype = null,
+            initial = 10.0,
+            unit = "м³",
         )
+        val readings = listOf(
+            reading(id = 1, meterId = "gas", date = date(2026, 1, 15), value = 15.0, consumption = 5.0),
+        )
+        val summary = MeterCalculator.summary(listOf(gas), readings, emptyList(), month(2026, 1))
+        assertEquals(1, summary.enteredCount)
+        assertEquals(0.0, summary.totalCost, 1e-9)
+        assertNull(MeterCalculator.costFor(readings.single(), gas, emptyList()))
+        assertNull(MeterCalculator.monthInfo(gas, readings, emptyList(), month(2026, 1)).cost)
+        assertTrue(MeterCalculator.summary(emptyList(), emptyList(), emptyList(), month(2026, 1)).progress == 0f)
+    }
+
+    @Test
+    fun validateReadingRejectsBelowPreviousAndAboveNext() {
+        val coldWater = meter(initial = 100.0)
+        val readings = listOf(
+            reading(id = 1, date = date(2026, 1, 10), value = 120.0, consumption = 20.0),
+            reading(id = 2, date = date(2026, 3, 10), value = 140.0, consumption = 20.0),
+        )
+
+        val below = MeterCalculator.validateReading(coldWater, readings, date(2026, 2, 10), 119.9)
+        assertTrue(below is MeterCalculator.ReadingValidationError.BelowPrevious)
+        assertEquals(120.0, (below as MeterCalculator.ReadingValidationError.BelowPrevious).previous, 1e-9)
+
+        val belowInitial = MeterCalculator.validateReading(coldWater, readings, date(2025, 12, 15), 99.0)
+        assertEquals(100.0, (belowInitial as MeterCalculator.ReadingValidationError.BelowPrevious).previous, 1e-9)
+
+        val above = MeterCalculator.validateReading(coldWater, readings, date(2026, 2, 10), 140.1)
+        assertTrue(above is MeterCalculator.ReadingValidationError.AboveNext)
+        assertEquals(140.0, (above as MeterCalculator.ReadingValidationError.AboveNext).next, 1e-9)
+
+        val aboveNext = MeterCalculator.validateReading(coldWater, readings, date(2026, 1, 10), 141.0, excludeReadingId = 1)
+        assertTrue(aboveNext is MeterCalculator.ReadingValidationError.AboveNext)
+
+        assertNull(MeterCalculator.validateReading(coldWater, readings, date(2026, 2, 10), 120.0))
+        assertNull(MeterCalculator.validateReading(coldWater, readings, date(2026, 2, 10), 130.0))
+        assertNull(MeterCalculator.validateReading(coldWater, readings, date(2026, 2, 10), 140.0))
+        assertNull(MeterCalculator.validateReading(coldWater, readings, date(2026, 4, 10), 140.0))
+        // При редактировании существующее показание не сравнивается само с собой.
+        assertNull(MeterCalculator.validateReading(coldWater, readings, date(2026, 1, 10), 120.0, excludeReadingId = 1))
+    }
+
+    @Test
+    fun validateReadingRejectsDuplicateDateAndNonFiniteValues() {
+        val coldWater = meter(initial = 100.0)
+        val readings = listOf(
+            reading(id = 1, date = date(2026, 1, 10), value = 120.0, consumption = 20.0),
+        )
+
+        assertEquals(
+            MeterCalculator.ReadingValidationError.DuplicateDate,
+            MeterCalculator.validateReading(coldWater, readings, date(2026, 1, 10), 125.0),
+        )
+        assertNull(
+            MeterCalculator.validateReading(coldWater, readings, date(2026, 1, 10), 121.0, excludeReadingId = 1),
+        )
+        assertEquals(
+            MeterCalculator.ReadingValidationError.NonFinite,
+            MeterCalculator.validateReading(coldWater, readings, date(2026, 2, 10), Double.NaN),
+        )
+        assertEquals(
+            MeterCalculator.ReadingValidationError.NonFinite,
+            MeterCalculator.validateReading(coldWater, readings, date(2026, 2, 10), Double.POSITIVE_INFINITY),
+        )
+    }
+
+    @Test
+    fun consumptionPreviewUsesPreviousReadingAndExcludesEditableReading() {
+        val coldWater = meter(initial = 100.0)
+        val readings = listOf(
+            reading(id = 1, date = date(2026, 1, 10), value = 120.0, consumption = 20.0),
+            reading(id = 2, date = date(2026, 3, 10), value = 140.0, consumption = 20.0),
+        )
+
+        assertEquals(10.0, MeterCalculator.consumptionPreview(coldWater, readings, date(2026, 2, 10), 130.0), 1e-9)
+        // Значение ниже предыдущего не даёт отрицательного расхода в предварительном расчёте.
+        assertEquals(0.0, MeterCalculator.consumptionPreview(coldWater, readings, date(2026, 2, 10), 90.0), 1e-9)
+        // Редактируем январское показание: предыдущим становится начальное показание 100.
+        assertEquals(15.0, MeterCalculator.consumptionPreview(coldWater, readings, date(2026, 1, 10), 115.0, excludeReadingId = 1), 1e-9)
+        assertEquals(120.0, MeterCalculator.previousValueBefore(coldWater, readings, date(2026, 3, 10), excludeReadingId = 2), 1e-9)
+    }
+
+    @Test
+    fun historyByMonthGroupsReadingsAndCalculatesCosts() {
+        val coldWater = meter(id = "cold", initial = 100.0, subtype = WaterSubtype.COLD)
         val electricity = Meter(
             id = "power",
             name = "Электроэнергия",
-            type = MeterType.ELECTRICITY,
+            category = MeterCategory.ELECTRICITY,
+            subtype = null,
             unit = "кВт·ч",
-            tariff = 100.0,
             initialReading = 5.0,
-            readings = mapOf("2026-02" to 7.0),
+        )
+        val tariffs = listOf(
+            tariff(category = MeterCategory.WATER, subtype = WaterSubtype.COLD, rate = 10.0),
+            tariff(category = MeterCategory.ELECTRICITY, rate = 100.0),
+        )
+        val items = listOf(
+            ReadingWithMeter(
+                reading = reading(id = 1, meterId = "cold", date = date(2026, 1, 15), value = 110.0, consumption = 10.0),
+                meter = coldWater,
+            ),
+            ReadingWithMeter(
+                reading = reading(id = 2, meterId = "cold", date = date(2026, 2, 15), value = 125.0, consumption = 15.0),
+                meter = coldWater,
+            ),
+            ReadingWithMeter(
+                reading = reading(id = 3, meterId = "power", date = date(2026, 2, 15), value = 7.0, consumption = 2.0),
+                meter = electricity,
+            ),
         )
 
-        val groups = MeterCalculator.historyByMonth(listOf(cold, electricity))
-        assertEquals(listOf(february, january), groups.map { it.month })
+        val groups = MeterCalculator.historyByMonth(items, tariffs)
+        assertEquals(listOf(month(2026, 2), month(2026, 1)), groups.map { it.month })
+        assertEquals(2, groups.first().records.size)
+        assertEquals(350.0, groups.first().totalCost, 1e-9)
+        assertEquals(100.0, groups.last().totalCost, 1e-9)
+        assertEquals(15.0, groups.first().records.first { it.meter.id == "cold" }.reading.consumption, 1e-9)
+        assertNotNull(groups.first().records.first { it.meter.id == "cold" }.tariff)
 
-        val februaryGroup = groups.first()
-        assertEquals(2, februaryGroup.records.size)
-        assertEquals(listOf("Холодная вода", "Электроэнергия"), februaryGroup.records.map { it.meterName })
-        assertEquals(350.0, februaryGroup.totalCost, 1e-9)
-        assertEquals(15.0, februaryGroup.records.first().consumption, 1e-9)
-        assertEquals(2.0, februaryGroup.records.last().consumption, 1e-9)
-
-        val januaryGroup = groups.last()
-        assertEquals(1, januaryGroup.records.size)
-        assertEquals(100.0, januaryGroup.totalCost, 1e-9)
-        assertEquals(3, MeterCalculator.allHistory(listOf(cold, electricity)).size)
-    }
-
-    @Test
-    fun removingIntermediateReadingRecalculatesLaterMonths() {
-        val water = meter(
-            initial = 100.0,
-            tariff = 10.0,
-            readings = mapOf("2026-01" to 110.0, "2026-02" to 125.0, "2026-03" to 140.0),
-        )
-
-        val withoutFebruary = water.copy(readings = water.readings - "2026-02")
-
-        assertEquals(30.0, MeterCalculator.consumptionFor(withoutFebruary, month(2026, 3))!!, 1e-9)
-        assertEquals(300.0, MeterCalculator.costFor(withoutFebruary, month(2026, 3))!!, 1e-9)
-        assertNull(MeterCalculator.consumptionFor(withoutFebruary, month(2026, 2)))
-    }
-
-    @Test
-    fun readingIsClampedToZeroIfDataWasBroken() {
-        val broken = meter(initial = 100.0, readings = mapOf("2026-01" to 90.0))
-        assertEquals(0.0, MeterCalculator.consumptionFor(broken, month(2026, 1))!!, 1e-9)
+        // Без тарифа стоимость не рассчитывается.
+        val withoutTariffs = MeterCalculator.historyByMonth(items, emptyList())
+        assertEquals(0.0, withoutTariffs.first().totalCost, 1e-9)
+        assertTrue(withoutTariffs.flatMap { it.records }.all { it.cost == null && it.tariff == null })
     }
 
     @Test
@@ -268,6 +328,7 @@ class MeterCalculatorTest {
         assertNull(Formatters.parseInput("1,2,3"))
         assertEquals("12,5", Formatters.formatInput(12.5))
         assertEquals("15204", Formatters.formatInput(15204.0))
+        assertEquals("24.12.2026", Formatters.formatDate(LocalDate.of(2026, 12, 24)))
     }
 
     @Test
