@@ -20,3 +20,4 @@ app/release
 *.aab
 *.keystore
 *.jks
+keystore.properties

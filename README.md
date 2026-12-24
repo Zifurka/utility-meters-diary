@@ -172,6 +172,18 @@
 - **Темы:** светлая и тёмная цветовые схемы Material 3, переключение в настройках (системная / светлая / тёмная).
 - **Проверка:** поиск кириллицы в строковых литералах основного Kotlin-кода не находит вхождений; `lintDebug` не сообщает ошибок; все тесты проходят.
 
+## Выпуск (лабораторная работа №6)
+
+- **Версия:** `versionName = "1.0.0"`, `versionCode = 2`.
+- **Подписанный APK:** собран командой `./gradlew assembleRelease`; файл `app/build/outputs/apk/release/app-release.apk` (≈ 12,7 МБ) прикреплён к GitHub-релизу [`v1.0.0`](https://github.com/Zifurka/utility-meters-diary/releases/tag/v1.0.0) под именем `schetchiki-zhkh-1.0.0-release.apk`.
+- **Подпись:** release-ключ RSA 2048 (APK Signature Scheme v2, `apksigner verify` — успешно). Отпечаток сертификата SHA-256: `17fd0fdce0ad8af6b8b0e79f3ab6dd3f04a6ac8b2201b31958b5e0eb4af5c810`.
+- **Безопасность ключа:** `keystore.properties` и файл хранилища ключей (`*.jks`) добавлены в `.gitignore` и не публикуются в репозитории. Gradle читает параметры подписи из `keystore.properties` в корне проекта; если файла нет, release-сборка создаётся без подписи.
+- **Проверка подписи:**
+  ```bash
+  apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+  ```
+- **Предыдущий релиз** `v0.1.0` с демонстрационным debug-APK сохранён без изменений.
+
 ## Сборка и тесты
 
 Требования: **JDK 17+**, **Android SDK Platform 35**, Build-Tools 36.0.0 (Gradle 8.9, Android Gradle Plugin 8.7.3). Проект открывается в Android Studio Ladybug 2024.2.1 или новее.
@@ -180,6 +192,7 @@
 ./gradlew testDebugUnitTest    # все тесты
 ./gradlew lintDebug            # статический анализ
 ./gradlew assembleDebug        # debug APK
+./gradlew assembleRelease      # подписанный release APK (нужен keystore.properties)
 ```
 
 Всего **47 тестов**:
