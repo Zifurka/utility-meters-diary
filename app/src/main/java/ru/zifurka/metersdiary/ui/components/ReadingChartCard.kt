@@ -38,7 +38,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.local.entity.Meter
 import ru.zifurka.metersdiary.data.local.model.ReadingWithMeter
 import ru.zifurka.metersdiary.domain.ChartPoint
@@ -103,14 +105,18 @@ fun ReadingChartCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "График изменения показаний",
+                        text = stringResource(R.string.chart_title),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
                         text = if (selectedMeter != null) {
-                            "${selectedMeter.name} · ${selectedMeter.unit}"
+                            stringResource(
+                                R.string.chart_meter_subtitle,
+                                selectedMeter.name,
+                                selectedMeter.unit,
+                            )
                         } else {
-                            "Выберите счётчик"
+                            stringResource(R.string.chart_select_meter)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
@@ -147,7 +153,7 @@ fun ReadingChartCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "По этому счётчику пока нет показаний",
+                        text = stringResource(R.string.chart_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -349,7 +355,7 @@ fun ReadingChartCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Точек на графике: ${points.size}",
+                        text = stringResource(R.string.chart_points_count, points.size),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
@@ -357,7 +363,12 @@ fun ReadingChartCard(
                     if (points.size > 1) {
                         val sign = if (totalChange >= 0) "+" else ""
                         Text(
-                            text = "Изменение: $sign${Formatters.formatNumber(totalChange, 3)} ${selectedMeter.unit}",
+                            text = stringResource(
+                                R.string.chart_change,
+                                sign,
+                                Formatters.formatNumber(totalChange, 3),
+                                selectedMeter.unit,
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                         )

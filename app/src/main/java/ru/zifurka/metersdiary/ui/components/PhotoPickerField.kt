@@ -38,9 +38,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.media.PhotoStorage
 import java.io.File
 
@@ -111,7 +113,7 @@ fun PhotoPickerField(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = if (photoPath != null) "Фото прикреплено" else hint,
+                        text = if (photoPath != null) stringResource(R.string.common_photo_attached) else hint,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -121,7 +123,7 @@ fun PhotoPickerField(
             if (photoPath != null) {
                 AsyncImage(
                     model = File(photoPath),
-                    contentDescription = "Прикреплённое фото",
+                    contentDescription = stringResource(R.string.common_photo_content_description),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -167,7 +169,7 @@ fun PhotoPickerField(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "Выбрать фото",
+                        text = stringResource(R.string.common_choose_photo),
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -190,7 +192,7 @@ fun PhotoPickerField(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "Сделать фото",
+                        text = stringResource(R.string.common_take_photo),
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -200,7 +202,7 @@ fun PhotoPickerField(
 
             if (cameraError) {
                 Text(
-                    text = "Не удалось открыть камеру на этом устройстве",
+                    text = stringResource(R.string.common_camera_error),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -221,7 +223,7 @@ fun PhotoPickerField(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "Удалить фото",
+                        text = stringResource(R.string.common_delete_photo),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }

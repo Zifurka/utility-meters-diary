@@ -43,11 +43,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.local.entity.Bill
 import ru.zifurka.metersdiary.domain.MeterCalculator
 import ru.zifurka.metersdiary.ui.AppUiState
@@ -62,6 +65,7 @@ fun BillFormScreen(
     onBack: () -> Unit,
     onSave: (Bill) -> Unit,
 ) {
+    val context = LocalContext.current
     val formKey = existing?.id ?: "new"
     var period by remember(formKey) { mutableStateOf(existing?.period ?: YearMonth.now()) }
     var totalText by remember(formKey) {
@@ -82,8 +86,8 @@ fun BillFormScreen(
     val submit: () -> Unit = {
         val total = Formatters.parseInput(totalText)
         totalError = when {
-            total == null -> "Введите сумму числом"
-            total < 0.0 -> "Сумма не может быть отрицательной"
+            total == null -> context.getString(R.string.bill_form_error_amount_number)
+            total < 0.0 -> context.getString(R.string.bill_form_error_amount_negative)
             else -> null
         }
         if (totalError == null) {
@@ -104,7 +108,9 @@ fun BillFormScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (existing == null) "Новая квитанция" else "Редактировать квитанцию",
+                        text = stringResource(
+                            if (existing == null) R.string.bill_form_title_new else R.string.bill_form_title_edit,
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -113,7 +119,7 @@ fun BillFormScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.common_back),
                         )
                     }
                 },
@@ -136,7 +142,7 @@ fun BillFormScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Период",
+                    text = stringResource(R.string.bill_form_period),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Card(
@@ -156,7 +162,7 @@ fun BillFormScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ChevronLeft,
-                                contentDescription = "Предыдущий месяц",
+                                contentDescription = stringResource(R.string.bill_form_prev_month),
                             )
                         }
                         Column(
@@ -169,7 +175,7 @@ fun BillFormScreen(
                                 textAlign = TextAlign.Center,
                             )
                             Text(
-                                text = "Расчётный период квитанции",
+                                text = stringResource(R.string.bill_form_period_caption),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -180,7 +186,7 @@ fun BillFormScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = "Следующий месяц",
+                                contentDescription = stringResource(R.string.bill_form_next_month),
                             )
                         }
                     }
@@ -199,7 +205,7 @@ fun BillFormScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Сумма по показаниям",
+                        text = stringResource(R.string.bill_form_calculated_title),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -211,7 +217,10 @@ fun BillFormScreen(
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                text = "за ${Formatters.formatMonthLower(period)} по действующим тарифам",
+                                text = stringResource(
+                                    R.string.bill_form_calculated_caption,
+                                    Formatters.formatMonthLower(period),
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -222,7 +231,7 @@ fun BillFormScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Подставить рассчитанную сумму")
+                        Text(stringResource(R.string.bill_form_use_calculated))
                     }
                 }
             }
@@ -233,10 +242,12 @@ fun BillFormScreen(
                     totalText = it
                     totalError = null
                 },
-                label = { Text("Общая сумма") },
+                label = { Text(stringResource(R.string.bill_form_total_label)) },
                 suffix = { Text("₽") },
-                placeholder = { Text("Например, 2550,19") },
-                supportingText = { Text(totalError ?: "Итоговая сумма к оплате за период") },
+                placeholder = { Text(stringResource(R.string.bill_form_total_placeholder)) },
+                supportingText = {
+                    Text(totalError ?: stringResource(R.string.bill_form_total_support))
+                },
                 isError = totalError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -260,12 +271,12 @@ fun BillFormScreen(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = "Квитанция оплачена",
+                            text = stringResource(R.string.bill_form_paid_title),
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Отметьте, если платёж уже внесён",
+                            text = stringResource(R.string.bill_form_paid_caption),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -294,7 +305,9 @@ fun BillFormScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (existing == null) "Добавить квитанцию" else "Сохранить изменения",
+                    text = stringResource(
+                        if (existing == null) R.string.bills_add else R.string.common_save_changes,
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }

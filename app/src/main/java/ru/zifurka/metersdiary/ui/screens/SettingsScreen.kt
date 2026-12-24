@@ -55,9 +55,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.settings.ThemeMode
 import ru.zifurka.metersdiary.data.settings.UserSettings
 import ru.zifurka.metersdiary.notifications.NotificationHelper
@@ -94,12 +97,12 @@ fun SettingsScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Настройки",
+                            text = stringResource(R.string.tab_settings),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Оформление, напоминания и данные",
+                            text = stringResource(R.string.settings_subtitle),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -156,11 +159,11 @@ fun SettingsScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Оформление",
+                                text = stringResource(R.string.settings_appearance),
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
-                                text = "Тема применяется сразу и сохраняется в SharedPreferences",
+                                text = stringResource(R.string.settings_appearance_caption),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -171,17 +174,17 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         AppChoiceChip(
-                            label = "Как в системе",
+                            label = stringResource(R.string.theme_system),
                             selected = settings.themeMode == ThemeMode.SYSTEM,
                             onClick = { onThemeModeSelected(ThemeMode.SYSTEM) },
                         )
                         AppChoiceChip(
-                            label = "Светлая",
+                            label = stringResource(R.string.theme_light),
                             selected = settings.themeMode == ThemeMode.LIGHT,
                             onClick = { onThemeModeSelected(ThemeMode.LIGHT) },
                         )
                         AppChoiceChip(
-                            label = "Тёмная",
+                            label = stringResource(R.string.theme_dark),
                             selected = settings.themeMode == ThemeMode.DARK,
                             onClick = { onThemeModeSelected(ThemeMode.DARK) },
                         )
@@ -197,27 +200,33 @@ fun SettingsScreen(
             )
 
             Text(
-                text = "Данные приложения",
+                text = stringResource(R.string.settings_app_data_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 4.dp, top = 6.dp),
             )
 
             SettingsLinkCard(
                 icon = Icons.Rounded.Tune,
-                title = "Тарифы",
+                title = stringResource(R.string.tariffs_title),
                 subtitle = tariffSubtitle(tariffsCount),
                 onClick = onOpenTariffs,
             )
             SettingsLinkCard(
                 icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                title = "Квитанции",
+                title = stringResource(R.string.bills_title),
                 subtitle = billSubtitle(billsCount),
                 onClick = onOpenBills,
             )
             SettingsLinkCard(
                 icon = Icons.Rounded.Storage,
-                title = "Все данные (RecyclerView)",
-                subtitle = "Счётчики (${metersCount}), показания (${readingsCount}), тарифы (${tariffsCount}), квитанции (${billsCount}) — просмотр, изменение и удаление записей",
+                title = stringResource(R.string.settings_database_title),
+                subtitle = stringResource(
+                    R.string.settings_database_subtitle,
+                    metersCount,
+                    readingsCount,
+                    tariffsCount,
+                    billsCount,
+                ),
                 onClick = onOpenDatabase,
             )
 
@@ -233,12 +242,11 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "Как хранятся данные",
+                        text = stringResource(R.string.settings_data_info_title),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "Счётчики, показания, тарифы и квитанции хранятся в локальной базе данных Room. " +
-                            "Пользовательские настройки — в SharedPreferences. Напоминания планируются через WorkManager.",
+                        text = stringResource(R.string.settings_data_info_text),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -312,11 +320,11 @@ private fun NotificationsCard(
                 Spacer(Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "Напоминания",
+                        text = stringResource(R.string.notifications_title),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        text = "Уведомление в выбранный день, если показания ещё не внесены",
+                        text = stringResource(R.string.notifications_caption),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -326,11 +334,11 @@ private fun NotificationsCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "Напоминать о показаниях",
+                        text = stringResource(R.string.notifications_enable_title),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "По умолчанию — 25-го числа каждого месяца",
+                        text = stringResource(R.string.notifications_enable_caption),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -355,11 +363,11 @@ private fun NotificationsCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "День напоминания",
+                        text = stringResource(R.string.notifications_day_title),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "Каждый месяц, ${settings.reminderDay}-е число",
+                        text = stringResource(R.string.notifications_day_caption, settings.reminderDay),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -370,7 +378,7 @@ private fun NotificationsCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Remove,
-                        contentDescription = "Предыдущий день",
+                        contentDescription = stringResource(R.string.notifications_prev_day),
                     )
                 }
                 Text(
@@ -385,7 +393,7 @@ private fun NotificationsCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
-                        contentDescription = "Следующий день",
+                        contentDescription = stringResource(R.string.notifications_next_day),
                     )
                 }
             }
@@ -401,10 +409,10 @@ private fun NotificationsCard(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Проверить уведомление")
+                Text(stringResource(R.string.notifications_test_button))
             }
             Text(
-                text = "Канал уведомлений создаётся при запуске приложения, а проверка расписания выполняется ежедневно через WorkManager.",
+                text = stringResource(R.string.notifications_footnote),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -412,16 +420,18 @@ private fun NotificationsCard(
     }
 }
 
-private fun tariffSubtitle(count: Int): String = when (count) {
-    0 -> "Тарифы ещё не добавлены — нажмите, чтобы добавить"
-    1 -> "1 тариф · вода, электричество, газ и тепло"
-    else -> "$count тарифов · вода, электричество, газ и тепло"
+@Composable
+private fun tariffSubtitle(count: Int): String = if (count == 0) {
+    stringResource(R.string.settings_tariffs_empty)
+} else {
+    pluralStringResource(R.plurals.settings_tariffs_count, count, count)
 }
 
-private fun billSubtitle(count: Int): String = when (count) {
-    0 -> "Квитанции ещё не добавлены — нажмите, чтобы добавить"
-    1 -> "1 квитанция · суммы и отметки об оплате"
-    else -> "$count квитанций · суммы и отметки об оплате"
+@Composable
+private fun billSubtitle(count: Int): String = if (count == 0) {
+    stringResource(R.string.settings_bills_empty)
+} else {
+    pluralStringResource(R.plurals.settings_bills_count, count, count)
 }
 
 @Composable

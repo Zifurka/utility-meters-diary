@@ -1,5 +1,6 @@
 package ru.zifurka.metersdiary.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,11 +51,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.local.entity.Meter
 import ru.zifurka.metersdiary.data.local.entity.Reading
 import ru.zifurka.metersdiary.ui.AppUiState
@@ -66,17 +70,25 @@ import ru.zifurka.metersdiary.util.Formatters
 import java.time.LocalDate
 
 private fun validationMessage(
+    context: Context,
     error: MeterCalculator.ReadingValidationError?,
     unit: String,
 ): String? = when (error) {
     null -> null
-    MeterCalculator.ReadingValidationError.NonFinite -> "Введите корректное число"
+    MeterCalculator.ReadingValidationError.NonFinite ->
+        context.getString(R.string.reading_validation_non_finite)
     is MeterCalculator.ReadingValidationError.BelowPrevious ->
-        "Показание не может быть меньше предыдущего: ${Formatters.formatReading(error.previous, unit)}"
+        context.getString(
+            R.string.reading_validation_below_previous,
+            Formatters.formatReading(error.previous, unit),
+        )
     is MeterCalculator.ReadingValidationError.AboveNext ->
-        "Показание не может быть больше следующего: ${Formatters.formatReading(error.next, unit)}"
+        context.getString(
+            R.string.reading_validation_above_next,
+            Formatters.formatReading(error.next, unit),
+        )
     MeterCalculator.ReadingValidationError.DuplicateDate ->
-        "Показание за эту дату уже внесено"
+        context.getString(R.string.reading_validation_duplicate_date)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -88,6 +100,7 @@ fun ReadingFormScreen(
     onBack: () -> Unit,
     onSave: (Reading) -> Unit,
 ) {
+    val context = LocalContext.current
     val existingReading = readingId?.let { id ->
         state.readings.firstOrNull { it.reading.id == id }?.reading
     }
@@ -99,12 +112,12 @@ fun ReadingFormScreen(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text("Показание") },
+                    title = { Text(stringResource(R.string.reading_title)) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Назад",
+                                contentDescription = stringResource(R.string.common_back),
                             )
                         }
                     },
@@ -124,9 +137,14 @@ fun ReadingFormScreen(
                     CircularProgressIndicator()
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Показание не найдено", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            text = stringResource(R.string.reading_not_found),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
                         Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = onBack) { Text("Вернуться назад") }
+                        TextButton(onClick = onBack) {
+                            Text(stringResource(R.string.common_back_to_list))
+                        }
                     }
                 }
             }
@@ -174,11 +192,12 @@ fun ReadingFormScreen(
     val submit: () -> Unit = {
         val meter = selectedMeter
         val value = Formatters.parseInput(valueText)
-        meterError = if (meter == null) "Выберите счётчик" else null
+        meterError = if (meter == null) context.getString(R.string.reading_meter_error) else null
         valueError = when {
-            value == null -> "Введите показание числом"
+            value == null -> context.getString(R.string.reading_value_error_number)
             meter != null -> validationMessage(
-                MeterCalculator.validateReading(
+                context = context,
+                error = MeterCalculator.validateReading(
                     meter = meter,
                     readings = allReadings,
                     date = date,
@@ -211,7 +230,9 @@ fun ReadingFormScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (isEdit) "Редактировать показание" else "Новое показание",
+                        text = stringResource(
+                            if (isEdit) R.string.reading_form_title_edit else R.string.reading_form_title_new,
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -220,7 +241,7 @@ fun ReadingFormScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.common_back),
                         )
                     }
                 },
@@ -243,12 +264,12 @@ fun ReadingFormScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Счётчик",
+                    text = stringResource(R.string.reading_form_meter_label),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 if (state.meters.isEmpty()) {
                     Text(
-                        text = "Сначала добавьте хотя бы один счётчик.",
+                        text = stringResource(R.string.reading_form_no_meters),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -282,7 +303,7 @@ fun ReadingFormScreen(
             }
 
             AppDateField(
-                label = "Дата показания",
+                label = stringResource(R.string.reading_form_date_label),
                 date = date,
                 onDateSelected = {
                     if (it != null) {
@@ -299,7 +320,7 @@ fun ReadingFormScreen(
                     valueText = it
                     valueError = null
                 },
-                label = { Text("Показание") },
+                label = { Text(stringResource(R.string.reading_form_value_label)) },
                 suffix = { Text(selectedMeter?.unit ?: "") },
                 placeholder = {
                     Text(
@@ -313,12 +334,14 @@ fun ReadingFormScreen(
                 supportingText = {
                     Text(
                         valueError ?: selectedMeter?.let { meter ->
-                            "Предыдущее показание: " +
+                            stringResource(
+                                R.string.reading_form_previous_value,
                                 Formatters.formatReading(
                                     previousValue ?: meter.initialReading,
                                     meter.unit,
-                                )
-                        } ?: "Выберите счётчик и введите значение",
+                                ),
+                            )
+                        } ?: stringResource(R.string.reading_form_value_support_empty),
                     )
                 },
                 isError = valueError != null,
@@ -343,11 +366,11 @@ fun ReadingFormScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Расчёт",
+                        text = stringResource(R.string.reading_form_calc_title),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     PreviewRow(
-                        label = "Расход с предыдущего показания",
+                        label = stringResource(R.string.reading_form_preview_consumption),
                         value = if (previewConsumption != null && selectedMeter != null) {
                             "${Formatters.formatNumber(previewConsumption, 3)} ${selectedMeter.unit}"
                         } else {
@@ -356,14 +379,20 @@ fun ReadingFormScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     PreviewRow(
-                        label = "Тариф на дату показания",
+                        label = stringResource(R.string.reading_form_preview_tariff),
                         value = previewTariff?.let { tariff ->
-                            selectedMeter?.let { "${Formatters.formatMoney(tariff.rate)} / ${it.unit}" }
-                        } ?: "Не задан",
+                            selectedMeter?.let {
+                                stringResource(
+                                    R.string.meter_param_tariff_value,
+                                    Formatters.formatMoney(tariff.rate),
+                                    it.unit,
+                                )
+                            }
+                        } ?: stringResource(R.string.reading_form_tariff_not_set),
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     PreviewRow(
-                        label = "Стоимость",
+                        label = stringResource(R.string.reading_form_preview_cost),
                         value = previewCost?.let(Formatters::formatMoney) ?: "—",
                         emphasize = previewCost != null,
                     )
@@ -383,12 +412,12 @@ fun ReadingFormScreen(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = "Показание подтверждено",
+                            text = stringResource(R.string.reading_form_confirmed_title),
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Отметьте, если сверили значение со счётчиком",
+                            text = stringResource(R.string.reading_form_confirmed_caption),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -404,8 +433,8 @@ fun ReadingFormScreen(
             PhotoPickerField(
                 photoPath = photoUri,
                 onPhotoChanged = { photoUri = it },
-                label = "Фото показаний",
-                hint = "Сфотографируйте табло счётчика или выберите готовое фото",
+                label = stringResource(R.string.reading_form_photo_label),
+                hint = stringResource(R.string.reading_form_photo_hint),
                 prefix = "reading",
             )
 
@@ -425,7 +454,9 @@ fun ReadingFormScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (isEdit) "Сохранить изменения" else "Сохранить показание",
+                    text = stringResource(
+                        if (isEdit) R.string.common_save_changes else R.string.reading_form_save_new,
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }

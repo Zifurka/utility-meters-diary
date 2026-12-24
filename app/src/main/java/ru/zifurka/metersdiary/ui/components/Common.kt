@@ -1,5 +1,6 @@
 package ru.zifurka.metersdiary.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,17 +43,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.model.MeterCategory
 import ru.zifurka.metersdiary.data.model.WaterSubtype
 
 /** Вкладки нижней навигации. */
-enum class AppTab(val label: String) {
-    METERS("Счётчики"),
-    HISTORY("История"),
-    SETTINGS("Настройки"),
+enum class AppTab(@StringRes val labelRes: Int) {
+    METERS(R.string.tab_meters),
+    HISTORY(R.string.tab_history),
+    SETTINGS(R.string.tab_settings),
 }
 
 /** Иконка и акцентный цвет для типа счётчика. */
@@ -194,7 +197,7 @@ fun AppBottomBar(
                 selected = selected,
                 onClick = { if (!selected) onTabSelected(tab) },
                 icon = { Icon(imageVector = icon, contentDescription = null) },
-                label = { Text(tab.label, style = MaterialTheme.typography.labelMedium) },
+                label = { Text(stringResource(tab.labelRes), style = MaterialTheme.typography.labelMedium) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -313,7 +316,7 @@ fun ConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Отмена")
+                Text(stringResource(R.string.common_cancel))
             }
         },
     )

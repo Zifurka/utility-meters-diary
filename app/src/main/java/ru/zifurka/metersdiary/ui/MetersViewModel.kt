@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.local.AppDatabase
 import ru.zifurka.metersdiary.data.local.entity.Bill
 import ru.zifurka.metersdiary.data.local.entity.Meter
@@ -213,7 +214,7 @@ class MetersViewModel @JvmOverloads constructor(
                     it.copy(
                         isLoading = false,
                         error = throwable.message?.takeIf { message -> message.isNotBlank() }
-                            ?: "Не удалось выполнить запрос",
+                            ?: getApplication<Application>().getString(R.string.network_unknown_error),
                         loaded = false,
                     )
                 }

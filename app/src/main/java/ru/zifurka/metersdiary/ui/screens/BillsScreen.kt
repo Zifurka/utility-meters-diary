@@ -42,9 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.local.entity.Bill
 import ru.zifurka.metersdiary.ui.components.ConfirmDialog
 import ru.zifurka.metersdiary.ui.components.PrimaryActionButton
@@ -71,7 +73,7 @@ fun BillsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Квитанции",
+                        text = stringResource(R.string.bills_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
@@ -80,7 +82,7 @@ fun BillsScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.common_back),
                         )
                     }
                 },
@@ -88,7 +90,7 @@ fun BillsScreen(
                     IconButton(onClick = onAddBill) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
-                            contentDescription = "Добавить квитанцию",
+                            contentDescription = stringResource(R.string.bills_add),
                         )
                     }
                 },
@@ -103,7 +105,7 @@ fun BillsScreen(
                 ExtendedFloatingActionButton(
                     onClick = onAddBill,
                     icon = { Icon(imageVector = Icons.Rounded.Add, contentDescription = null) },
-                    text = { Text("Добавить квитанцию", style = MaterialTheme.typography.labelLarge) },
+                    text = { Text(stringResource(R.string.bills_add), style = MaterialTheme.typography.labelLarge) },
                     shape = RoundedCornerShape(18.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -136,20 +138,20 @@ fun BillsScreen(
                 }
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    text = "Квитанций пока нет",
+                    text = stringResource(R.string.bills_empty_title),
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Добавляйте квитанции за нужные месяцы, отмечайте оплату и сверяйте суммы с расчётом по показаниям.",
+                    text = stringResource(R.string.bills_empty_text),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(22.dp))
                 PrimaryActionButton(
-                    text = "Добавить квитанцию",
+                    text = stringResource(R.string.bills_add),
                     onClick = onAddBill,
                 )
             }
@@ -187,7 +189,9 @@ fun BillsScreen(
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                text = if (unpaidBills.isEmpty()) "Все квитанции оплачены" else "К оплате",
+                                text = stringResource(
+                                    if (unpaidBills.isEmpty()) R.string.bills_all_paid else R.string.bills_to_pay,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -199,9 +203,12 @@ fun BillsScreen(
                                 fontWeight = FontWeight.Bold,
                             )
                             Spacer(Modifier.height(2.dp))
-                            val count = bills.size
                             Text(
-                                text = "Всего квитанций: $count · не оплачено: ${unpaidBills.size}",
+                                text = stringResource(
+                                    R.string.bills_total_count,
+                                    bills.size,
+                                    unpaidBills.size,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -224,10 +231,13 @@ fun BillsScreen(
 
     pendingDelete?.let { bill ->
         ConfirmDialog(
-            title = "Удалить квитанцию?",
-            text = "Квитанция за ${Formatters.formatMonthLower(bill.period)} на сумму " +
-                "${Formatters.formatMoney(bill.totalAmount)} будет удалена.",
-            confirmText = "Удалить",
+            title = stringResource(R.string.bills_delete_title),
+            text = stringResource(
+                R.string.bills_delete_text,
+                Formatters.formatMonthLower(bill.period),
+                Formatters.formatMoney(bill.totalAmount),
+            ),
+            confirmText = stringResource(R.string.common_delete),
             onConfirm = {
                 onDeleteBill(bill)
                 pendingDelete = null
@@ -286,21 +296,23 @@ private fun BillCard(
                 )
                 Spacer(Modifier.height(6.dp))
                 StatusBadge(
-                    text = if (bill.paid) "Оплачено" else "Не оплачено",
+                    text = stringResource(
+                        if (bill.paid) R.string.bills_paid else R.string.bills_unpaid,
+                    ),
                     colors = badgeColors,
                 )
             }
             IconButton(onClick = onClick) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Редактировать квитанцию",
+                    contentDescription = stringResource(R.string.bills_edit_content_description),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
-                    contentDescription = "Удалить квитанцию",
+                    contentDescription = stringResource(R.string.bills_delete_content_description),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

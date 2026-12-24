@@ -151,27 +151,29 @@ fun MeterFormScreen(
         val earliestReading = existingReadings.minByOrNull { it.date }
 
         nameError = when {
-            trimmedName.isEmpty() -> "Введите название"
-            trimmedName.length > 40 -> "Не длиннее 40 символов"
+            trimmedName.isEmpty() -> context.getString(R.string.meter_form_error_name_empty)
+            trimmedName.length > 40 -> context.getString(R.string.meter_form_error_name_long)
             else -> null
         }
         unitError = when {
-            trimmedUnit.isEmpty() -> "Укажите единицу"
-            trimmedUnit.length > 12 -> "Не длиннее 12 символов"
+            trimmedUnit.isEmpty() -> context.getString(R.string.meter_form_error_unit_empty)
+            trimmedUnit.length > 12 -> context.getString(R.string.meter_form_error_unit_long)
             else -> null
         }
         initialError = when {
-            readingValue == null -> "Введите показание числом"
-            readingValue < 0.0 -> "Показание не может быть отрицательным"
+            readingValue == null -> context.getString(R.string.meter_form_error_reading_number)
+            readingValue < 0.0 -> context.getString(R.string.meter_form_error_reading_negative)
             earliestReading != null && readingValue > earliestReading.value -> {
-                "Не больше первого показания: " +
-                    Formatters.formatReading(earliestReading.value, existing?.unit ?: trimmedUnit)
+                context.getString(
+                    R.string.meter_form_error_reading_above_first,
+                    Formatters.formatReading(earliestReading.value, existing?.unit ?: trimmedUnit),
+                )
             }
             else -> null
         }
         dateError = when {
             installationDate != null && verificationDate != null && verificationDate!!.isBefore(installationDate) ->
-                "Дата поверки не может быть раньше даты установки"
+                context.getString(R.string.meter_form_error_verification_before_install)
             else -> null
         }
 
@@ -200,7 +202,9 @@ fun MeterFormScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (existing == null) "Новый счётчик" else "Редактировать",
+                        text = stringResource(
+                            if (existing == null) R.string.meter_form_title_new else R.string.meter_form_title_edit,
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -209,7 +213,7 @@ fun MeterFormScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.common_back),
                         )
                     }
                 },
@@ -232,7 +236,7 @@ fun MeterFormScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Тип счётчика",
+                    text = stringResource(R.string.meter_form_type_label),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -250,7 +254,7 @@ fun MeterFormScreen(
                 }
                 if (category == MeterCategory.WATER) {
                     Text(
-                        text = "Подтип воды",
+                        text = stringResource(R.string.meter_form_subtype_label),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
@@ -273,9 +277,11 @@ fun MeterFormScreen(
                     name = it
                     nameError = null
                 },
-                label = { Text("Название") },
-                placeholder = { Text("Например, Вода в ванной") },
-                supportingText = { Text(nameError ?: "Отображается в списке счётчиков") },
+                label = { Text(stringResource(R.string.meter_form_name_label)) },
+                placeholder = { Text(stringResource(R.string.meter_form_name_placeholder)) },
+                supportingText = {
+                    Text(nameError ?: stringResource(R.string.meter_form_name_support))
+                },
                 isError = nameError != null,
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
@@ -292,8 +298,10 @@ fun MeterFormScreen(
                         unit = it
                         unitError = null
                     },
-                    label = { Text("Ед. изм.") },
-                    supportingText = { Text(unitError ?: "м³, кВт·ч…") },
+                    label = { Text(stringResource(R.string.meter_form_unit_label)) },
+                    supportingText = {
+                        Text(unitError ?: stringResource(R.string.meter_form_unit_support))
+                    },
                     isError = unitError != null,
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -302,9 +310,9 @@ fun MeterFormScreen(
                 OutlinedTextField(
                     value = serialNumber,
                     onValueChange = { if (it.length <= 32) serialNumber = it },
-                    label = { Text("Заводской номер") },
-                    placeholder = { Text("Необязательно") },
-                    supportingText = { Text("С корпуса или из квитанции") },
+                    label = { Text(stringResource(R.string.meter_form_serial_label)) },
+                    placeholder = { Text(stringResource(R.string.meter_form_serial_placeholder)) },
+                    supportingText = { Text(stringResource(R.string.meter_form_serial_support)) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(0.58f),
@@ -317,15 +325,19 @@ fun MeterFormScreen(
                     initialReading = it
                     initialError = null
                 },
-                label = { Text("Начальное показание") },
-                suffix = { Text(unit.trim().ifBlank { "ед." }) },
+                label = { Text(stringResource(R.string.meter_form_initial_label)) },
+                suffix = {
+                    Text(unit.trim().ifBlank { stringResource(R.string.meter_form_initial_suffix_default) })
+                },
                 supportingText = {
                     Text(
-                        initialError ?: if (existing == null) {
-                            "Значение счётчика на момент начала учёта"
-                        } else {
-                            "От него считается расход в первом показании"
-                        },
+                        initialError ?: stringResource(
+                            if (existing == null) {
+                                R.string.meter_form_initial_support_new
+                            } else {
+                                R.string.meter_form_initial_support_edit
+                            },
+                        ),
                     )
                 },
                 isError = initialError != null,
@@ -339,7 +351,7 @@ fun MeterFormScreen(
             )
 
             AppDateField(
-                label = "Дата установки",
+                label = stringResource(R.string.meter_form_install_date),
                 date = installationDate,
                 onDateSelected = {
                     installationDate = it
@@ -350,7 +362,7 @@ fun MeterFormScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 AppDateField(
-                    label = "Дата поверки",
+                    label = stringResource(R.string.meter_form_verification_date),
                     date = verificationDate,
                     onDateSelected = {
                         verificationDate = it
@@ -371,8 +383,8 @@ fun MeterFormScreen(
             OutlinedTextField(
                 value = location,
                 onValueChange = { location = it },
-                label = { Text("Место установки") },
-                placeholder = { Text("Например, Кухня") },
+                label = { Text(stringResource(R.string.meter_form_location_label)) },
+                placeholder = { Text(stringResource(R.string.meter_form_location_placeholder)) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -381,14 +393,13 @@ fun MeterFormScreen(
             PhotoPickerField(
                 photoPath = photoUri,
                 onPhotoChanged = { photoUri = it },
-                label = "Фото счётчика",
-                hint = "Сфотографируйте счётчик или выберите готовое фото",
+                label = stringResource(R.string.meter_form_photo_label),
+                hint = stringResource(R.string.meter_form_photo_hint),
                 prefix = "meter",
             )
 
             InfoNote(
-                text = "Для расчёта стоимости показаний используется тариф, действующий для типа счётчика на дату показания. " +
-                    "Тарифы можно добавить в разделе «Настройки → Тарифы».",
+                text = stringResource(R.string.meter_form_info),
             )
 
             Spacer(Modifier.height(2.dp))
@@ -407,7 +418,9 @@ fun MeterFormScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (existing == null) "Добавить счётчик" else "Сохранить изменения",
+                    text = stringResource(
+                        if (existing == null) R.string.meters_add else R.string.common_save_changes,
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }

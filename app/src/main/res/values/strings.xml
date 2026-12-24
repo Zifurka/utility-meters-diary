@@ -32,4 +32,351 @@
     <string name="notification_channel_description">Ежемесячные напоминания внести показания счётчиков</string>
     <string name="notification_reminder_title">Пора передать показания</string>
     <string name="notification_reminder_text">Напоминаем: внесите показания счётчиков за текущий месяц.</string>
+
+    <!-- Общие действия и подписи -->
+    <string name="common_back">Назад</string>
+    <string name="common_cancel">Отмена</string>
+    <string name="common_done">Готово</string>
+    <string name="common_delete">Удалить</string>
+    <string name="common_save_changes">Сохранить изменения</string>
+    <string name="common_retry">Повторить</string>
+    <string name="common_date_not_selected">Не выбрана</string>
+    <string name="common_pick_date">Выбрать дату</string>
+    <string name="common_clear_date">Очистить дату</string>
+    <string name="common_photo_attached">Фото прикреплено</string>
+    <string name="common_photo_content_description">Прикреплённое фото</string>
+    <string name="common_choose_photo">Выбрать фото</string>
+    <string name="common_take_photo">Сделать фото</string>
+    <string name="common_delete_photo">Удалить фото</string>
+    <string name="common_camera_error">Не удалось открыть камеру на этом устройстве</string>
+
+    <!-- Вкладки нижней навигации -->
+    <string name="tab_meters">Счётчики</string>
+    <string name="tab_history">История</string>
+    <string name="tab_settings">Настройки</string>
+
+    <!-- График показаний -->
+    <string name="chart_title">График изменения показаний</string>
+    <string name="chart_select_meter">Выберите счётчик</string>
+    <string name="chart_empty">По этому счётчику пока нет показаний</string>
+    <string name="chart_points_count">Точек на графике: %1$d</string>
+    <string name="chart_change">Изменение: %1$s%2$s %3$s</string>
+    <string name="chart_meter_subtitle">%1$s · %2$s</string>
+
+    <!-- Сеть -->
+    <string name="network_unknown_error">Не удалось выполнить запрос</string>
+
+    <!-- Экран базы данных -->
+    <string name="database_delete_record">Удалить запись</string>
+
+    <!-- Квитанции: список -->
+    <string name="bills_title">Квитанции</string>
+    <string name="bills_add">Добавить квитанцию</string>
+    <string name="bills_empty_title">Квитанций пока нет</string>
+    <string name="bills_empty_text">Добавляйте квитанции за нужные месяцы, отмечайте оплату и сверяйте суммы с расчётом по показаниям.</string>
+    <string name="bills_all_paid">Все квитанции оплачены</string>
+    <string name="bills_to_pay">К оплате</string>
+    <string name="bills_total_count">Всего квитанций: %1$d · не оплачено: %2$d</string>
+    <string name="bills_delete_title">Удалить квитанцию?</string>
+    <string name="bills_delete_text">Квитанция за %1$s на сумму %2$s будет удалена.</string>
+    <string name="bills_paid">Оплачено</string>
+    <string name="bills_unpaid">Не оплачено</string>
+    <string name="bills_edit_content_description">Редактировать квитанцию</string>
+    <string name="bills_delete_content_description">Удалить квитанцию</string>
+
+    <!-- Тарифы -->
+    <string name="tariffs_title">Тарифы</string>
+    <string name="tariffs_add">Добавить тариф</string>
+    <string name="tariff_form_error_rate_number">Введите тариф числом</string>
+    <string name="tariff_form_error_rate_positive">Тариф должен быть больше нуля</string>
+    <string name="tariff_form_error_end_before_start">Дата окончания не может быть раньше даты начала</string>
+    <string name="tariff_form_title_new">Новый тариф</string>
+    <string name="tariff_form_title_edit">Редактировать тариф</string>
+    <string name="tariff_form_type_label">Тип счётчика</string>
+    <string name="tariff_form_subtype_label">Подтип воды</string>
+    <string name="tariff_form_rate_label">Тариф за единицу, ₽</string>
+    <string name="tariff_form_rate_placeholder">Например, 57,20</string>
+    <string name="tariff_form_rate_support">Стоимость одной единицы измерения</string>
+    <string name="tariff_form_start_date">Дата начала действия</string>
+    <string name="tariff_form_end_date">Дата окончания (необязательно)</string>
+    <string name="tariff_form_end_hint">Если дата окончания не указана, тариф действует бессрочно</string>
+    <string name="tariff_form_info">Для показаний используется самый поздний из действующих на дату показания тарифов. Для воды можно задать отдельный тариф на холодную и горячую воду.</string>
+
+    <!-- Тарифы: список и сетевой блок -->
+    <string name="tariffs_local_title">Мои тарифы</string>
+    <string name="tariffs_local_subtitle">Используются для расчёта стоимости показаний</string>
+    <string name="tariffs_empty_title">Тарифы не добавлены</string>
+    <string name="tariffs_empty_text">Добавьте тариф за единицу измерения, чтобы приложение считало стоимость показаний. Можно выбрать цену из сети или ввести тариф вручную.</string>
+    <string name="tariffs_local_info">Для каждого показания берётся тариф, действующий на его дату. Для воды можно задать отдельные тарифы на холодную и горячую воду.</string>
+    <string name="tariffs_delete_title">Удалить тариф?</string>
+    <string name="tariffs_delete_text">Тариф «%1$s» (%2$s) будет удалён. Показания без действующего тарифа останутся без расчёта стоимости.</string>
+    <string name="tariffs_rate_per_unit">%1$s за 1 %2$s</string>
+    <string name="tariffs_active_now">Действует сейчас</string>
+    <string name="tariffs_edit_content_description">Редактировать тариф</string>
+    <string name="tariffs_delete_content_description">Удалить тариф</string>
+    <string name="network_title">Актуальные тарифы из сети</string>
+    <string name="network_subtitle">Цены на электроэнергию · API energocena.ru</string>
+    <string name="network_region">Регион</string>
+    <string name="network_default_region">Московская область</string>
+    <string name="network_loading">Загружаем актуальные тарифы…</string>
+    <string name="network_error_title">Не удалось загрузить тарифы</string>
+    <string name="network_error_text">Проверьте подключение к интернету и попробуйте ещё раз. %1$s</string>
+    <string name="network_empty">Для выбранного региона пока нет данных за текущий год.</string>
+    <string name="network_refresh">Обновить</string>
+    <string name="network_last_month">последний месяц</string>
+    <string name="network_vat_included">с НДС</string>
+    <string name="network_vat_excluded">без НДС</string>
+    <string name="network_purchase_prices">Цены покупки за %1$s · %2$s</string>
+    <string name="network_source">Источник: ЭнергоЦена (energocena.ru), API v1. Цены покупки электроэнергии на оптовом рынке; итоговый тариф для потребителя зависит от регионального решения.</string>
+    <string name="network_zone_price">цена покупки</string>
+    <string name="network_zone_capacity">мощность</string>
+    <string name="network_zone_default">цена</string>
+    <string name="network_supplier_unknown">Поставщик не указан</string>
+    <string name="network_price_per_kwh">%1$s/кВт·ч</string>
+    <string name="network_per_kwh_caption">за 1 кВт·ч</string>
+    <string name="network_row_info">%1$s · %2$s · без НДС</string>
+    <string name="network_row_info_no_month">%1$s · без НДС</string>
+    <string name="network_add_to_tariffs">В тарифы</string>
+
+    <!-- Настройки -->
+    <string name="settings_subtitle">Оформление, напоминания и данные</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_appearance_caption">Тема применяется сразу и сохраняется в SharedPreferences</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="settings_app_data_title">Данные приложения</string>
+    <string name="settings_database_title">Все данные (RecyclerView)</string>
+    <string name="settings_database_subtitle">Счётчики (%1$d), показания (%2$d), тарифы (%3$d), квитанции (%4$d) — просмотр, изменение и удаление записей</string>
+    <string name="settings_data_info_title">Как хранятся данные</string>
+    <string name="settings_data_info_text">Счётчики, показания, тарифы и квитанции хранятся в локальной базе данных Room. Пользовательские настройки — в SharedPreferences. Напоминания планируются через WorkManager.</string>
+    <string name="settings_tariffs_empty">Тарифы ещё не добавлены — нажмите, чтобы добавить</string>
+    <plurals name="settings_tariffs_count">
+        <item quantity="one">%1$d тариф · вода, электричество, газ и тепло</item>
+        <item quantity="few">%1$d тарифа · вода, электричество, газ и тепло</item>
+        <item quantity="many">%1$d тарифов · вода, электричество, газ и тепло</item>
+        <item quantity="other">%1$d тарифа · вода, электричество, газ и тепло</item>
+    </plurals>
+    <string name="settings_bills_empty">Квитанции ещё не добавлены — нажмите, чтобы добавить</string>
+    <plurals name="settings_bills_count">
+        <item quantity="one">%1$d квитанция · суммы и отметки об оплате</item>
+        <item quantity="few">%1$d квитанции · суммы и отметки об оплате</item>
+        <item quantity="many">%1$d квитанций · суммы и отметки об оплате</item>
+        <item quantity="other">%1$d квитанции · суммы и отметки об оплате</item>
+    </plurals>
+
+    <!-- Напоминания в настройках -->
+    <string name="notifications_title">Напоминания</string>
+    <string name="notifications_caption">Уведомление в выбранный день, если показания ещё не внесены</string>
+    <string name="notifications_enable_title">Напоминать о показаниях</string>
+    <string name="notifications_enable_caption">По умолчанию — 25-го числа каждого месяца</string>
+    <string name="notifications_day_title">День напоминания</string>
+    <string name="notifications_day_caption">Каждый месяц, %1$d-е число</string>
+    <string name="notifications_prev_day">Предыдущий день</string>
+    <string name="notifications_next_day">Следующий день</string>
+    <string name="notifications_test_button">Проверить уведомление</string>
+    <string name="notifications_footnote">Канал уведомлений создаётся при запуске приложения, а проверка расписания выполняется ежедневно через WorkManager.</string>
+
+    <!-- Главный экран -->
+    <string name="dashboard_title">Дневник счётчиков</string>
+    <string name="meters_add">Добавить счётчик</string>
+    <string name="dashboard_menu">Меню</string>
+    <string name="dashboard_demo_fill">Заполнить примером</string>
+    <string name="dashboard_demo_replace">Заменить демо-данными</string>
+    <string name="dashboard_clear_data">Удалить все данные</string>
+    <string name="dashboard_add_reading">Внести показание</string>
+    <string name="dashboard_features_title">Что уже умеет приложение</string>
+    <string name="dashboard_section_meters">Мои счётчики</string>
+    <string name="common_calc_disclaimer">Расчёт носит справочный характер и не заменяет квитанцию.</string>
+    <string name="dashboard_demo_confirm_title">Заменить данные примером?</string>
+    <string name="dashboard_demo_confirm_text">Текущие счётчики, показания, тарифы и квитанции будут заменены демонстрационным набором.</string>
+    <string name="common_replace">Заменить</string>
+    <string name="dashboard_clear_confirm_title">Удалить все данные?</string>
+    <string name="dashboard_clear_confirm_text">Все счётчики, показания, тарифы и квитанции будут удалены с устройства. Отменить это действие не получится.</string>
+    <string name="dashboard_feature_cost_title">Расход и стоимость</string>
+    <string name="dashboard_feature_cost_text">Приложение само считает расход за месяц и сумму по действующему тарифу.</string>
+    <string name="dashboard_feature_history_title">История и график</string>
+    <string name="dashboard_feature_history_text">Все показания сохраняются в базе данных и складываются в наглядную историю.</string>
+    <string name="dashboard_feature_privacy_title">Без регистрации и рекламы</string>
+    <string name="dashboard_feature_privacy_text">Данные хранятся только на вашем устройстве; интернет нужен лишь для загрузки сетевых тарифов.</string>
+    <string name="welcome_title">Все счётчики —\nв одном месте</string>
+    <string name="welcome_text">Добавьте воду, электричество, газ или тепло. Приложение посчитает расход и стоимость, сохранит историю и подскажет, где не хватает показаний.</string>
+    <string name="welcome_demo">Посмотреть на демо-данных</string>
+    <string name="summary_total_for_month">Расчёт за %1$s</string>
+    <string name="summary_all_entered">Все показания внесены</string>
+    <plurals name="summary_entered">
+        <item quantity="one">Внесено %1$d из %2$d показания</item>
+        <item quantity="few">Внесено %1$d из %2$d показаний</item>
+        <item quantity="many">Внесено %1$d из %2$d показаний</item>
+        <item quantity="other">Внесено %1$d из %2$d показаний</item>
+    </plurals>
+    <string name="meter_card_consumption_for_month">Расход за %1$s</string>
+    <string name="meter_card_no_readings">Показания не внесены</string>
+    <string name="meter_badge_waiting">Ждёт показаний</string>
+    <string name="meter_badge_no_tariff">Нет тарифа</string>
+    <string name="meter_badge_entered">Внесено</string>
+    <string name="dashboard_meter_subtitle_last">%1$s · последнее %2$s</string>
+    <string name="dashboard_meter_subtitle_initial">%1$s · начальное %2$s</string>
+
+    <!-- Форма счётчика -->
+    <string name="meter_form_error_name_empty">Введите название</string>
+    <string name="meter_form_error_name_long">Не длиннее 40 символов</string>
+    <string name="meter_form_error_unit_empty">Укажите единицу</string>
+    <string name="meter_form_error_unit_long">Не длиннее 12 символов</string>
+    <string name="meter_form_error_reading_number">Введите показание числом</string>
+    <string name="meter_form_error_reading_negative">Показание не может быть отрицательным</string>
+    <string name="meter_form_error_reading_above_first">Не больше первого показания: %1$s</string>
+    <string name="meter_form_error_verification_before_install">Дата поверки не может быть раньше даты установки</string>
+    <string name="meter_form_title_new">Новый счётчик</string>
+    <string name="meter_form_title_edit">Редактировать</string>
+    <string name="meter_form_type_label">Тип счётчика</string>
+    <string name="meter_form_subtype_label">Подтип воды</string>
+    <string name="meter_form_name_label">Название</string>
+    <string name="meter_form_name_placeholder">Например, Вода в ванной</string>
+    <string name="meter_form_name_support">Отображается в списке счётчиков</string>
+    <string name="meter_form_unit_label">Ед. изм.</string>
+    <string name="meter_form_unit_support">м³, кВт·ч…</string>
+    <string name="meter_form_serial_label">Заводской номер</string>
+    <string name="meter_form_serial_placeholder">Необязательно</string>
+    <string name="meter_form_serial_support">С корпуса или из квитанции</string>
+    <string name="meter_form_initial_label">Начальное показание</string>
+    <string name="meter_form_initial_suffix_default">ед.</string>
+    <string name="meter_form_initial_support_new">Значение счётчика на момент начала учёта</string>
+    <string name="meter_form_initial_support_edit">От него считается расход в первом показании</string>
+    <string name="meter_form_install_date">Дата установки</string>
+    <string name="meter_form_verification_date">Дата поверки</string>
+    <string name="meter_form_location_label">Место установки</string>
+    <string name="meter_form_location_placeholder">Например, Кухня</string>
+    <string name="meter_form_photo_label">Фото счётчика</string>
+    <string name="meter_form_photo_hint">Сфотографируйте счётчик или выберите готовое фото</string>
+    <string name="meter_form_info">Для расчёта стоимости показаний используется тариф, действующий для типа счётчика на дату показания. Тарифы можно добавить в разделе «Настройки → Тарифы».</string>
+
+    <!-- Форма показания -->
+    <string name="reading_validation_non_finite">Введите корректное число</string>
+    <string name="reading_validation_below_previous">Показание не может быть меньше предыдущего: %1$s</string>
+    <string name="reading_validation_above_next">Показание не может быть больше следующего: %1$s</string>
+    <string name="reading_validation_duplicate_date">Показание за эту дату уже внесено</string>
+    <string name="reading_title">Показание</string>
+    <string name="reading_not_found">Показание не найдено</string>
+    <string name="reading_meter_error">Выберите счётчик</string>
+    <string name="reading_value_error_number">Введите показание числом</string>
+    <string name="reading_form_title_new">Новое показание</string>
+    <string name="reading_form_title_edit">Редактировать показание</string>
+    <string name="reading_form_meter_label">Счётчик</string>
+    <string name="reading_form_no_meters">Сначала добавьте хотя бы один счётчик.</string>
+    <string name="reading_form_date_label">Дата показания</string>
+    <string name="reading_form_value_label">Показание</string>
+    <string name="reading_form_previous_value">Предыдущее показание: %1$s</string>
+    <string name="reading_form_value_support_empty">Выберите счётчик и введите значение</string>
+    <string name="reading_form_calc_title">Расчёт</string>
+    <string name="reading_form_preview_consumption">Расход с предыдущего показания</string>
+    <string name="reading_form_preview_tariff">Тариф на дату показания</string>
+    <string name="reading_form_tariff_not_set">Не задан</string>
+    <string name="reading_form_preview_cost">Стоимость</string>
+    <string name="reading_form_confirmed_title">Показание подтверждено</string>
+    <string name="reading_form_confirmed_caption">Отметьте, если сверили значение со счётчиком</string>
+    <string name="reading_form_photo_label">Фото показаний</string>
+    <string name="reading_form_photo_hint">Сфотографируйте табло счётчика или выберите готовое фото</string>
+    <string name="reading_form_save_new">Сохранить показание</string>
+
+    <!-- Карточка счётчика -->
+    <string name="meter_details_title">Счётчик</string>
+    <string name="meter_not_found">Счётчик не найден</string>
+    <string name="common_back_to_list">Вернуться назад</string>
+    <string name="meter_edit_content_description">Редактировать счётчик</string>
+    <string name="meter_delete_content_description">Удалить счётчик</string>
+    <string name="meter_readings_title">Показания по месяцам</string>
+    <string name="meter_params_title">Параметры счётчика</string>
+    <string name="meter_delete_reading_title">Удалить показание?</string>
+    <string name="meter_delete_reading_text">Показание от %1$s будет удалено. Расход для последующих показаний пересчитается автоматически.</string>
+    <string name="meter_delete_meter_title">Удалить счётчик?</string>
+    <string name="meter_delete_meter_text">Счётчик «%1$s» и все его показания будут удалены. Это действие нельзя отменить.</string>
+    <string name="meter_last_reading">Последнее показание</string>
+    <string name="meter_initial_reading">Начальное показание</string>
+    <string name="meter_last_reading_caption">За %1$s · %2$s</string>
+    <string name="meter_initial_reading_caption">Отсчёт для первого расчёта</string>
+    <string name="meter_stats_consumption_has">по счётчику</string>
+    <string name="meter_stats_consumption_none">нет показаний</string>
+    <string name="meter_stats_cost_label">Стоимость за месяц</string>
+    <string name="meter_stats_cost_tariff">по тарифу</string>
+    <string name="meter_stats_cost_no_tariff">тариф не задан</string>
+    <string name="meter_stats_cost_none">нет расчёта</string>
+    <string name="meter_empty_readings_title">Показаний пока нет</string>
+    <string name="meter_empty_readings_text">Нажмите «Внести показание» — расход и стоимость рассчитаются автоматически.</string>
+    <string name="meter_reading_line">%1$s · расход %2$s</string>
+    <string name="meter_edit_short">изменить</string>
+    <string name="meter_delete_reading_content_description">Удалить показание</string>
+    <string name="meter_serial_subtitle">%1$s · № %2$s</string>
+    <string name="meter_param_type">Тип</string>
+    <string name="meter_param_tariff">Тариф</string>
+    <string name="meter_param_initial">Начальное показание</string>
+    <string name="meter_param_serial">Заводской номер</string>
+    <string name="meter_param_installed">Дата установки</string>
+    <string name="meter_param_verification">Дата поверки</string>
+    <string name="meter_param_location">Место установки</string>
+    <string name="meter_param_no_tariff">Не задан</string>
+    <string name="meter_param_tariff_value">%1$s / %2$s</string>
+
+    <!-- История показаний -->
+    <string name="history_title">История показаний</string>
+    <string name="history_subtitle">Все расчёты по месяцам</string>
+    <string name="history_empty_title">История пока пуста</string>
+    <string name="history_empty_text">Внесите первое показание — и здесь появится расшифровка расходов и стоимости по месяцам.</string>
+    <string name="history_go_to_meters">Перейти к счётчикам</string>
+    <string name="history_footnote">Суммы рассчитаны по тарифам, действующим на дату показания, и носят справочный характер.</string>
+    <string name="history_total_all_time">Всего за всё время</string>
+    <string name="history_total">Итого</string>
+    <string name="history_reading_line">%1$s · %2$s · расход %3$s %4$s</string>
+    <string name="history_unconfirmed">Не подтверждено</string>
+    <plurals name="readings_count">
+        <item quantity="one">%1$d показание</item>
+        <item quantity="few">%1$d показания</item>
+        <item quantity="many">%1$d показаний</item>
+        <item quantity="other">%1$d показаний</item>
+    </plurals>
+
+    <!-- Просмотр всех записей (RecyclerView) -->
+    <string name="db_tab_readings">Показания</string>
+    <string name="db_meter_initial">начальное %1$s</string>
+    <string name="db_meter_serial">№ %1$s</string>
+    <string name="db_badge_readings">%1$d показ.</string>
+    <string name="db_reading_title">%1$s · %2$s</string>
+    <string name="db_reading_subtitle">%1$s · расход %2$s</string>
+    <string name="db_confirmed">Подтверждено</string>
+    <string name="db_unconfirmed">Не подтверждено</string>
+    <string name="db_tariff_from">с %1$s</string>
+    <string name="db_tariff_to">по %1$s</string>
+    <string name="db_tariff_indefinite">бессрочно</string>
+    <string name="db_tariff_subtitle">%1$s за 1 %2$s · %3$s</string>
+    <string name="db_tariff_active">Действует</string>
+    <string name="db_bill_title">Квитанция за %1$s</string>
+    <string name="db_bill_subtitle">Период: %1$s · сумма %2$s</string>
+    <string name="db_title">Все данные</string>
+    <string name="db_subtitle">RecyclerView · счётчики, показания, тарифы, квитанции</string>
+    <string name="db_hint_edit">Нажмите на строку, чтобы изменить запись</string>
+    <string name="db_hint_add_meter_first">Сначала добавьте счётчик на вкладке «Счётчики»</string>
+    <string name="db_add_button">Добавить</string>
+    <string name="db_empty">В этой таблице пока нет записей. Нажмите «Добавить», чтобы создать первую.</string>
+    <string name="db_delete_title">Удалить запись?</string>
+    <string name="db_delete_text_base">Запись «%1$s» будет удалена из базы данных. </string>
+    <string name="db_delete_text_meter">Вместе со счётчиком удалятся все его показания.</string>
+    <string name="db_delete_text_other">Это действие нельзя отменить.</string>
+
+    <!-- Квитанция: форма -->
+    <string name="bill_form_error_amount_number">Введите сумму числом</string>
+    <string name="bill_form_error_amount_negative">Сумма не может быть отрицательной</string>
+    <string name="bill_form_title_new">Новая квитанция</string>
+    <string name="bill_form_title_edit">Редактировать квитанцию</string>
+    <string name="bill_form_period">Период</string>
+    <string name="bill_form_prev_month">Предыдущий месяц</string>
+    <string name="bill_form_next_month">Следующий месяц</string>
+    <string name="bill_form_period_caption">Расчётный период квитанции</string>
+    <string name="bill_form_calculated_title">Сумма по показаниям</string>
+    <string name="bill_form_calculated_caption">за %1$s по действующим тарифам</string>
+    <string name="bill_form_use_calculated">Подставить рассчитанную сумму</string>
+    <string name="bill_form_total_label">Общая сумма</string>
+    <string name="bill_form_total_placeholder">Например, 2550,19</string>
+    <string name="bill_form_total_support">Итоговая сумма к оплате за период</string>
+    <string name="bill_form_paid_title">Квитанция оплачена</string>
+    <string name="bill_form_paid_caption">Отметьте, если платёж уже внесён</string>
 </resources>

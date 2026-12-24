@@ -22,7 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.util.Formatters
 import java.time.Instant
 import java.time.LocalDate
@@ -48,7 +50,7 @@ fun AppDateField(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OutlinedTextField(
-            value = date?.let(Formatters::formatDate) ?: "Не выбрана",
+            value = date?.let(Formatters::formatDate) ?: stringResource(R.string.common_date_not_selected),
             onValueChange = {},
             readOnly = true,
             singleLine = true,
@@ -57,7 +59,7 @@ fun AppDateField(
                 IconButton(onClick = { showPicker = true }) {
                     Icon(
                         imageVector = Icons.Rounded.DateRange,
-                        contentDescription = "Выбрать дату",
+                        contentDescription = stringResource(R.string.common_pick_date),
                     )
                 }
             },
@@ -71,7 +73,7 @@ fun AppDateField(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Очистить дату",
+                    contentDescription = stringResource(R.string.common_clear_date),
                 )
             }
         }
@@ -97,12 +99,12 @@ fun AppDateField(
                         showPicker = false
                     },
                 ) {
-                    Text("Готово")
+                    Text(stringResource(R.string.common_done))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPicker = false }) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         ) {

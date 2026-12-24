@@ -1,5 +1,6 @@
 package ru.zifurka.metersdiary.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -107,7 +109,7 @@ fun DashboardScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Дневник счётчиков",
+                            text = stringResource(R.string.dashboard_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
@@ -123,7 +125,7 @@ fun DashboardScreen(
                         IconButton(onClick = onAddMeter) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
-                                contentDescription = "Добавить счётчик",
+                                contentDescription = stringResource(R.string.meters_add),
                             )
                         }
                     }
@@ -131,7 +133,7 @@ fun DashboardScreen(
                         IconButton(onClick = { menuExpanded = true }) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = "Меню",
+                                contentDescription = stringResource(R.string.dashboard_menu),
                             )
                         }
                         DropdownMenu(
@@ -141,7 +143,13 @@ fun DashboardScreen(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        if (meters.isEmpty()) "Заполнить примером" else "Заменить демо-данными",
+                                        stringResource(
+                                            if (meters.isEmpty()) {
+                                                R.string.dashboard_demo_fill
+                                            } else {
+                                                R.string.dashboard_demo_replace
+                                            },
+                                        ),
                                     )
                                 },
                                 leadingIcon = {
@@ -153,7 +161,7 @@ fun DashboardScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("Удалить все данные") },
+                                text = { Text(stringResource(R.string.dashboard_clear_data)) },
                                 leadingIcon = {
                                     Icon(imageVector = Icons.Rounded.Delete, contentDescription = null)
                                 },
@@ -185,10 +193,15 @@ fun DashboardScreen(
                     icon = {
                         Icon(
                             imageVector = Icons.Rounded.Add,
-                            contentDescription = "Внести показание",
+                            contentDescription = stringResource(R.string.dashboard_add_reading),
                         )
                     },
-                    text = { Text("Внести показание", style = MaterialTheme.typography.labelLarge) },
+                    text = {
+                        Text(
+                            stringResource(R.string.dashboard_add_reading),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    },
                     shape = RoundedCornerShape(18.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -212,14 +225,14 @@ fun DashboardScreen(
                 }
                 item(key = "features-title") {
                     Text(
-                        text = "Что уже умеет приложение",
+                        text = stringResource(R.string.dashboard_features_title),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 2.dp),
                     )
                 }
                 items(
                     items = featureList,
-                    key = { it.title },
+                    key = { it.titleRes },
                 ) { feature ->
                     FeatureRow(feature)
                 }
@@ -228,7 +241,7 @@ fun DashboardScreen(
                     SummaryCard(summary = summary, month = currentMonth)
                 }
                 item(key = "meters-title") {
-                    SectionHeader(title = "Мои счётчики", count = meters.size)
+                    SectionHeader(title = stringResource(R.string.dashboard_section_meters), count = meters.size)
                 }
                 items(
                     items = meters,
@@ -244,7 +257,7 @@ fun DashboardScreen(
                 }
                 item(key = "footnote") {
                     Text(
-                        text = "Расчёт носит справочный характер и не заменяет квитанцию.",
+                        text = stringResource(R.string.common_calc_disclaimer),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -259,9 +272,9 @@ fun DashboardScreen(
 
     if (showDemoDialog) {
         ConfirmDialog(
-            title = "Заменить данные примером?",
-            text = "Текущие счётчики, показания, тарифы и квитанции будут заменены демонстрационным набором.",
-            confirmText = "Заменить",
+            title = stringResource(R.string.dashboard_demo_confirm_title),
+            text = stringResource(R.string.dashboard_demo_confirm_text),
+            confirmText = stringResource(R.string.common_replace),
             destructive = false,
             onConfirm = {
                 showDemoDialog = false
@@ -273,9 +286,9 @@ fun DashboardScreen(
 
     if (showClearDialog) {
         ConfirmDialog(
-            title = "Удалить все данные?",
-            text = "Все счётчики, показания, тарифы и квитанции будут удалены с устройства. Отменить это действие не получится.",
-            confirmText = "Удалить",
+            title = stringResource(R.string.dashboard_clear_confirm_title),
+            text = stringResource(R.string.dashboard_clear_confirm_text),
+            confirmText = stringResource(R.string.common_delete),
             onConfirm = {
                 showClearDialog = false
                 onClearAll()
@@ -287,25 +300,25 @@ fun DashboardScreen(
 
 private data class Feature(
     val icon: ImageVector,
-    val title: String,
-    val text: String,
+    @StringRes val titleRes: Int,
+    @StringRes val textRes: Int,
 )
 
 private val featureList = listOf(
     Feature(
         icon = Icons.Rounded.Bolt,
-        title = "Расход и стоимость",
-        text = "Приложение само считает расход за месяц и сумму по действующему тарифу.",
+        titleRes = R.string.dashboard_feature_cost_title,
+        textRes = R.string.dashboard_feature_cost_text,
     ),
     Feature(
         icon = Icons.Rounded.History,
-        title = "История и график",
-        text = "Все показания сохраняются в базе данных и складываются в наглядную историю.",
+        titleRes = R.string.dashboard_feature_history_title,
+        textRes = R.string.dashboard_feature_history_text,
     ),
     Feature(
         icon = Icons.Rounded.Lock,
-        title = "Без интернета и регистрации",
-        text = "Данные хранятся только на вашем устройстве и доступны без подключения к сети.",
+        titleRes = R.string.dashboard_feature_privacy_title,
+        textRes = R.string.dashboard_feature_privacy_text,
     ),
 )
 
@@ -358,18 +371,18 @@ private fun WelcomeCard(
 
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "Все счётчики —\nв одном месте",
+                text = stringResource(R.string.welcome_title),
                 style = MaterialTheme.typography.headlineMedium,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Добавьте воду, электричество, газ или тепло. Приложение посчитает расход и стоимость, сохранит историю и подскажет, где не хватает показаний.",
+                text = stringResource(R.string.welcome_text),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(20.dp))
             PrimaryActionButton(
-                text = "Добавить счётчик",
+                text = stringResource(R.string.meters_add),
                 onClick = onAddMeter,
             )
             Spacer(Modifier.height(4.dp))
@@ -378,7 +391,7 @@ private fun WelcomeCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = "Посмотреть на демо-данных",
+                    text = stringResource(R.string.welcome_demo),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -413,12 +426,12 @@ private fun FeatureRow(feature: Feature) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = feature.title,
+                text = stringResource(feature.titleRes),
                 style = MaterialTheme.typography.titleSmall,
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = feature.text,
+                text = stringResource(feature.textRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -431,12 +444,6 @@ private fun SummaryCard(
     summary: MeterCalculator.MonthSummary,
     month: YearMonth,
 ) {
-    val totalWord = if (summary.totalCount % 10 == 1 && summary.totalCount % 100 != 11) {
-        "показания"
-    } else {
-        "показаний"
-    }
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -467,7 +474,10 @@ private fun SummaryCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Расчёт за ${Formatters.formatMonthLower(month)}",
+                    text = stringResource(
+                        R.string.summary_total_for_month,
+                        Formatters.formatMonthLower(month),
+                    ),
                     color = Color.White.copy(alpha = 0.82f),
                     style = MaterialTheme.typography.labelLarge,
                 )
@@ -489,9 +499,14 @@ private fun SummaryCard(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = if (summary.allEntered) {
-                    "Все показания внесены"
+                    stringResource(R.string.summary_all_entered)
                 } else {
-                    "Внесено ${summary.enteredCount} из ${summary.totalCount} $totalWord"
+                    pluralStringResource(
+                        R.plurals.summary_entered,
+                        summary.totalCount,
+                        summary.enteredCount,
+                        summary.totalCount,
+                    )
                 },
                 color = Color.White.copy(alpha = 0.86f),
                 style = MaterialTheme.typography.bodyMedium,
@@ -572,17 +587,25 @@ private fun MeterCard(
     } else {
         categoryLabel
     }
-    val subtitle = "$typeLabel · " +
-        (if (latest != null) "последнее " else "начальное ") +
-        Formatters.formatReading(latest?.value ?: meter.initialReading, meter.unit)
+    val latestValueText = Formatters.formatReading(
+        latest?.value ?: meter.initialReading,
+        meter.unit,
+    )
+    val subtitle = stringResource(
+        if (latest != null) R.string.dashboard_meter_subtitle_last else R.string.dashboard_meter_subtitle_initial,
+        typeLabel,
+        latestValueText,
+    )
 
     val hasReading = info.reading != null
     val hasCost = info.cost != null
-    val badgeText = when {
-        !hasReading -> "Ждёт показаний"
-        !hasCost -> "Нет тарифа"
-        else -> "Внесено"
-    }
+    val badgeText = stringResource(
+        when {
+            !hasReading -> R.string.meter_badge_waiting
+            !hasCost -> R.string.meter_badge_no_tariff
+            else -> R.string.meter_badge_entered
+        },
+    )
     val badgeColors = statusColors(ok = hasReading && hasCost)
 
     Card(
@@ -634,7 +657,10 @@ private fun MeterCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "Расход за ${Formatters.monthNameLower(month)}",
+                        text = stringResource(
+                            R.string.meter_card_consumption_for_month,
+                            Formatters.monthNameLower(month),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -646,7 +672,7 @@ private fun MeterCard(
                         )
                     } else {
                         Text(
-                            text = "Показания не внесены",
+                            text = stringResource(R.string.meter_card_no_readings),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

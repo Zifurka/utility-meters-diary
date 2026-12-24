@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.local.entity.Meter
 import ru.zifurka.metersdiary.data.local.entity.Reading
 import ru.zifurka.metersdiary.data.local.entity.Tariff
@@ -82,12 +83,12 @@ fun MeterDetailsScreen(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text("Счётчик") },
+                    title = { Text(stringResource(R.string.meter_details_title)) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Назад",
+                                contentDescription = stringResource(R.string.common_back),
                             )
                         }
                     },
@@ -108,12 +109,12 @@ fun MeterDetailsScreen(
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "Счётчик не найден",
+                            text = stringResource(R.string.meter_not_found),
                             style = MaterialTheme.typography.titleLarge,
                         )
                         Spacer(Modifier.height(8.dp))
                         TextButton(onClick = onBack) {
-                            Text("Вернуться назад")
+                            Text(stringResource(R.string.common_back_to_list))
                         }
                     }
                 }
@@ -145,7 +146,7 @@ fun MeterDetailsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Счётчик",
+                        text = stringResource(R.string.meter_details_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -154,7 +155,7 @@ fun MeterDetailsScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.common_back),
                         )
                     }
                 },
@@ -162,13 +163,13 @@ fun MeterDetailsScreen(
                     IconButton(onClick = onEdit) {
                         Icon(
                             imageVector = Icons.Rounded.Edit,
-                            contentDescription = "Редактировать счётчик",
+                            contentDescription = stringResource(R.string.meter_edit_content_description),
                         )
                     }
                     IconButton(onClick = { showDeleteMeterDialog = true }) {
                         Icon(
                             imageVector = Icons.Rounded.Delete,
-                            contentDescription = "Удалить счётчик",
+                            contentDescription = stringResource(R.string.meter_delete_content_description),
                         )
                     }
                 },
@@ -213,7 +214,7 @@ fun MeterDetailsScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Внести показание",
+                        text = stringResource(R.string.dashboard_add_reading),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
@@ -226,7 +227,7 @@ fun MeterDetailsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Показания по месяцам",
+                        text = stringResource(R.string.meter_readings_title),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f),
                     )
@@ -267,7 +268,7 @@ fun MeterDetailsScreen(
 
             item(key = "params-title") {
                 Text(
-                    text = "Параметры счётчика",
+                    text = stringResource(R.string.meter_params_title),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
                 )
@@ -277,7 +278,7 @@ fun MeterDetailsScreen(
             }
             item(key = "footnote") {
                 Text(
-                    text = "Расчёт носит справочный характер и не заменяет квитанцию.",
+                    text = stringResource(R.string.common_calc_disclaimer),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -291,10 +292,12 @@ fun MeterDetailsScreen(
 
     pendingDeleteReading?.let { reading ->
         ConfirmDialog(
-            title = "Удалить показание?",
-            text = "Показание от ${Formatters.formatDate(reading.date)} будет удалено. " +
-                "Расход для последующих показаний пересчитается автоматически.",
-            confirmText = "Удалить",
+            title = stringResource(R.string.meter_delete_reading_title),
+            text = stringResource(
+                R.string.meter_delete_reading_text,
+                Formatters.formatDate(reading.date),
+            ),
+            confirmText = stringResource(R.string.common_delete),
             onConfirm = {
                 onDeleteReading(reading)
                 pendingDeleteReading = null
@@ -305,9 +308,9 @@ fun MeterDetailsScreen(
 
     if (showDeleteMeterDialog) {
         ConfirmDialog(
-            title = "Удалить счётчик?",
-            text = "Счётчик «${meter.name}» и все его показания будут удалены. Это действие нельзя отменить.",
-            confirmText = "Удалить",
+            title = stringResource(R.string.meter_delete_meter_title),
+            text = stringResource(R.string.meter_delete_meter_text, meter.name),
+            confirmText = stringResource(R.string.common_delete),
             onConfirm = {
                 showDeleteMeterDialog = false
                 onDeleteMeter()
@@ -331,7 +334,7 @@ private fun MeterHeroCard(
         categoryLabel
     }
     val subtitle = if (meter.serialNumber.isNotBlank()) {
-        "$typeLabel · № ${meter.serialNumber}"
+        stringResource(R.string.meter_serial_subtitle, typeLabel, meter.serialNumber)
     } else {
         typeLabel
     }
@@ -383,7 +386,9 @@ private fun MeterHeroCard(
 
             Spacer(Modifier.height(20.dp))
             Text(
-                text = if (latest != null) "Последнее показание" else "Начальное показание",
+                text = stringResource(
+                    if (latest != null) R.string.meter_last_reading else R.string.meter_initial_reading,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -396,9 +401,13 @@ private fun MeterHeroCard(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = if (latest != null) {
-                    "За ${Formatters.formatMonthLower(YearMonth.from(latest.date))} · ${Formatters.formatDate(latest.date)}"
+                    stringResource(
+                        R.string.meter_last_reading_caption,
+                        Formatters.formatMonthLower(YearMonth.from(latest.date)),
+                        Formatters.formatDate(latest.date),
+                    )
                 } else {
-                    "Отсчёт для первого расчёта"
+                    stringResource(R.string.meter_initial_reading_caption)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -421,19 +430,30 @@ private fun MonthStatsRow(
     ) {
         StatCard(
             modifier = Modifier.weight(1f),
-            label = "Расход за ${Formatters.monthNameLower(month)}",
+            label = stringResource(
+                R.string.meter_card_consumption_for_month,
+                Formatters.monthNameLower(month),
+            ),
             value = if (consumption != null) {
                 "${Formatters.formatNumber(consumption, 3)} $unit"
             } else {
                 "—"
             },
-            caption = if (hasReading) "по счётчику" else "нет показаний",
+            caption = stringResource(
+                if (hasReading) R.string.meter_stats_consumption_has else R.string.meter_stats_consumption_none,
+            ),
         )
         StatCard(
             modifier = Modifier.weight(1f),
-            label = "Стоимость за месяц",
+            label = stringResource(R.string.meter_stats_cost_label),
             value = if (cost != null) Formatters.formatMoney(cost) else "—",
-            caption = if (cost != null) "по тарифу" else if (hasReading) "тариф не задан" else "нет расчёта",
+            caption = stringResource(
+                when {
+                    cost != null -> R.string.meter_stats_cost_tariff
+                    hasReading -> R.string.meter_stats_cost_no_tariff
+                    else -> R.string.meter_stats_cost_none
+                },
+            ),
         )
     }
 }
@@ -506,12 +526,12 @@ private fun EmptyReadingsCard() {
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Показаний пока нет",
+                text = stringResource(R.string.meter_empty_readings_title),
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Нажмите «Внести показание» — расход и стоимость рассчитаются автоматически.",
+                text = stringResource(R.string.meter_empty_readings_text),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -562,14 +582,17 @@ private fun ReadingRowCard(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${Formatters.formatReading(reading.value, meter.unit)} · расход " +
-                        "${Formatters.formatNumber(reading.consumption, 3)} ${meter.unit}",
+                    text = stringResource(
+                        R.string.meter_reading_line,
+                        Formatters.formatReading(reading.value, meter.unit),
+                        Formatters.formatReading(reading.consumption, meter.unit),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (!reading.confirmed) {
                     Text(
-                        text = "Не подтверждено",
+                        text = stringResource(R.string.history_unconfirmed),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary,
                     )
@@ -583,7 +606,7 @@ private fun ReadingRowCard(
                     color = if (cost != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "изменить",
+                    text = stringResource(R.string.meter_edit_short),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -591,7 +614,7 @@ private fun ReadingRowCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
-                    contentDescription = "Удалить показание",
+                    contentDescription = stringResource(R.string.meter_delete_reading_content_description),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -622,35 +645,41 @@ private fun MeterParamsCard(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            ParamRow(label = "Тип", value = typeLabel)
+            ParamRow(label = stringResource(R.string.meter_param_type), value = typeLabel)
             ParamDivider()
             ParamRow(
-                label = "Тариф",
-                value = tariff?.let { "${Formatters.formatMoney(it.rate)} / ${meter.unit}" } ?: "Не задан",
+                label = stringResource(R.string.meter_param_tariff),
+                value = tariff?.let {
+                    stringResource(
+                        R.string.meter_param_tariff_value,
+                        Formatters.formatMoney(it.rate),
+                        meter.unit,
+                    )
+                } ?: stringResource(R.string.meter_param_no_tariff),
             )
             ParamDivider()
             ParamRow(
-                label = "Начальное показание",
+                label = stringResource(R.string.meter_param_initial),
                 value = Formatters.formatReading(meter.initialReading, meter.unit),
             )
             ParamDivider()
             ParamRow(
-                label = "Заводской номер",
+                label = stringResource(R.string.meter_param_serial),
                 value = meter.serialNumber.ifBlank { "—" },
             )
             ParamDivider()
             ParamRow(
-                label = "Дата установки",
+                label = stringResource(R.string.meter_param_installed),
                 value = meter.installationDate?.let(Formatters::formatDate) ?: "—",
             )
             ParamDivider()
             ParamRow(
-                label = "Дата поверки",
+                label = stringResource(R.string.meter_param_verification),
                 value = meter.verificationDate?.let(Formatters::formatDate) ?: "—",
             )
             ParamDivider()
             ParamRow(
-                label = "Место установки",
+                label = stringResource(R.string.meter_param_location),
                 value = meter.location.ifBlank { "—" },
             )
         }

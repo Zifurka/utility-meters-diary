@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -17,6 +20,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.ui.components.AppTab
 import ru.zifurka.metersdiary.ui.screens.BillFormScreen
 import ru.zifurka.metersdiary.ui.screens.BillsScreen
@@ -367,8 +371,8 @@ private fun MissingEntityPlaceholder(
         if (isLoading) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         } else {
-            androidx.compose.material3.TextButton(onClick = onBack) {
-                androidx.compose.material3.Text("Назад")
+            TextButton(onClick = onBack) {
+                Text(stringResource(R.string.common_back))
             }
         }
     }

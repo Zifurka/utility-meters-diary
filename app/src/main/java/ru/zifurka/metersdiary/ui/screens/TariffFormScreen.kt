@@ -38,11 +38,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.local.entity.Tariff
 import ru.zifurka.metersdiary.data.model.MeterCategory
 import ru.zifurka.metersdiary.data.model.WaterSubtype
@@ -60,6 +62,7 @@ fun TariffFormScreen(
     onBack: () -> Unit,
     onSave: (Tariff) -> Unit,
 ) {
+    val context = LocalContext.current
     val formKey = existing?.id ?: "new"
     var category by remember(formKey) { mutableStateOf(existing?.category ?: MeterCategory.WATER) }
     var subtype by remember(formKey) {
@@ -79,12 +82,12 @@ fun TariffFormScreen(
     val submit: () -> Unit = {
         val rate = Formatters.parseInput(rateText)
         rateError = when {
-            rate == null -> "Введите тариф числом"
-            rate <= 0.0 -> "Тариф должен быть больше нуля"
+            rate == null -> context.getString(R.string.tariff_form_error_rate_number)
+            rate <= 0.0 -> context.getString(R.string.tariff_form_error_rate_positive)
             else -> null
         }
         dateError = if (endDate != null && endDate!!.isBefore(startDate)) {
-            "Дата окончания не может быть раньше даты начала"
+            context.getString(R.string.tariff_form_error_end_before_start)
         } else {
             null
         }
@@ -108,7 +111,9 @@ fun TariffFormScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (existing == null) "Новый тариф" else "Редактировать тариф",
+                        text = stringResource(
+                            if (existing == null) R.string.tariff_form_title_new else R.string.tariff_form_title_edit,
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -117,7 +122,7 @@ fun TariffFormScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.common_back),
                         )
                     }
                 },
@@ -140,7 +145,7 @@ fun TariffFormScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Тип счётчика",
+                    text = stringResource(R.string.tariff_form_type_label),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 FlowRow(
@@ -177,7 +182,7 @@ fun TariffFormScreen(
                 }
                 if (category == MeterCategory.WATER) {
                     Text(
-                        text = "Подтип воды",
+                        text = stringResource(R.string.tariff_form_subtype_label),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
@@ -213,9 +218,11 @@ fun TariffFormScreen(
                     rateText = it
                     rateError = null
                 },
-                label = { Text("Тариф за единицу, ₽") },
-                placeholder = { Text("Например, 57,20") },
-                supportingText = { Text(rateError ?: "Стоимость одной единицы измерения") },
+                label = { Text(stringResource(R.string.tariff_form_rate_label)) },
+                placeholder = { Text(stringResource(R.string.tariff_form_rate_placeholder)) },
+                supportingText = {
+                    Text(rateError ?: stringResource(R.string.tariff_form_rate_support))
+                },
                 isError = rateError != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -227,7 +234,7 @@ fun TariffFormScreen(
             )
 
             AppDateField(
-                label = "Дата начала действия",
+                label = stringResource(R.string.tariff_form_start_date),
                 date = startDate,
                 onDateSelected = {
                     if (it != null) {
@@ -240,7 +247,7 @@ fun TariffFormScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 AppDateField(
-                    label = "Дата окончания (необязательно)",
+                    label = stringResource(R.string.tariff_form_end_date),
                     date = endDate,
                     onDateSelected = {
                         endDate = it
@@ -250,7 +257,7 @@ fun TariffFormScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    text = dateError ?: "Если дата окончания не указана, тариф действует бессрочно",
+                    text = dateError ?: stringResource(R.string.tariff_form_end_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (dateError != null) {
                         MaterialTheme.colorScheme.error
@@ -262,8 +269,7 @@ fun TariffFormScreen(
             }
 
             InfoNote(
-                text = "Для показаний используется самый поздний из действующих на дату показания тарифов. " +
-                    "Для воды можно задать отдельный тариф на холодную и горячую воду.",
+                text = stringResource(R.string.tariff_form_info),
             )
 
             Spacer(Modifier.height(2.dp))
@@ -282,7 +288,9 @@ fun TariffFormScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (existing == null) "Добавить тариф" else "Сохранить изменения",
+                    text = stringResource(
+                        if (existing == null) R.string.tariffs_add else R.string.common_save_changes,
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }

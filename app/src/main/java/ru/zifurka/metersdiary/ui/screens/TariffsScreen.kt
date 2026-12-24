@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.local.entity.Tariff
 import ru.zifurka.metersdiary.data.model.MeterCategory
 import ru.zifurka.metersdiary.data.remote.ElectricityPriceDto
@@ -99,7 +100,7 @@ fun TariffsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Тарифы",
+                        text = stringResource(R.string.tariffs_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
@@ -108,7 +109,7 @@ fun TariffsScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.common_back),
                         )
                     }
                 },
@@ -116,7 +117,7 @@ fun TariffsScreen(
                     IconButton(onClick = onAddTariff) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
-                            contentDescription = "Добавить тариф",
+                            contentDescription = stringResource(R.string.tariffs_add),
                         )
                     }
                 },
@@ -131,7 +132,12 @@ fun TariffsScreen(
                 ExtendedFloatingActionButton(
                     onClick = onAddTariff,
                     icon = { Icon(imageVector = Icons.Rounded.Add, contentDescription = null) },
-                    text = { Text("Добавить тариф", style = MaterialTheme.typography.labelLarge) },
+                    text = {
+                        Text(
+                            stringResource(R.string.tariffs_add),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    },
                     shape = RoundedCornerShape(18.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -169,11 +175,11 @@ fun TariffsScreen(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = "Мои тарифы",
+                            text = stringResource(R.string.tariffs_local_title),
                             style = MaterialTheme.typography.titleLarge,
                         )
                         Text(
-                            text = "Используются для расчёта стоимости показаний",
+                            text = stringResource(R.string.tariffs_local_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -223,21 +229,20 @@ fun TariffsScreen(
                             }
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                text = "Тарифы не добавлены",
+                                text = stringResource(R.string.tariffs_empty_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Добавьте тариф за единицу измерения, чтобы приложение считало стоимость показаний. " +
-                                    "Можно выбрать цену из сети или ввести тариф вручную.",
+                                text = stringResource(R.string.tariffs_empty_text),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(16.dp))
                             PrimaryActionButton(
-                                text = "Добавить тариф",
+                                text = stringResource(R.string.tariffs_add),
                                 onClick = onAddTariff,
                             )
                         }
@@ -258,8 +263,7 @@ fun TariffsScreen(
 
             item(key = "footnote") {
                 InfoNote(
-                    text = "Для каждого показания берётся тариф, действующий на его дату. " +
-                        "Для воды можно задать отдельные тарифы на холодную и горячую воду.",
+                    text = stringResource(R.string.tariffs_local_info),
                 )
             }
         }
@@ -274,10 +278,13 @@ fun TariffsScreen(
             categoryLabel
         }
         ConfirmDialog(
-            title = "Удалить тариф?",
-            text = "Тариф «$typeLabel» (${Formatters.formatMoney(tariff.rate)}) будет удалён. " +
-                "Показания без действующего тарифа останутся без расчёта стоимости.",
-            confirmText = "Удалить",
+            title = stringResource(R.string.tariffs_delete_title),
+            text = stringResource(
+                R.string.tariffs_delete_text,
+                typeLabel,
+                Formatters.formatMoney(tariff.rate),
+            ),
+            confirmText = stringResource(R.string.common_delete),
             onConfirm = {
                 onDeleteTariff(tariff)
                 pendingDelete = null
@@ -297,7 +304,7 @@ private fun NetworkTariffsCard(
     onAddNetworkPrice: (ElectricityPriceDto) -> Unit,
 ) {
     val selectedRegionName = state.regions.firstOrNull { it.id == state.selectedRegionId }?.name
-        ?: "Московская область"
+        ?: stringResource(R.string.network_default_region)
 
     Card(
         shape = RoundedCornerShape(24.dp),
@@ -328,11 +335,11 @@ private fun NetworkTariffsCard(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "Актуальные тарифы из сети",
+                        text = stringResource(R.string.network_title),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        text = "Цены на электроэнергию · API energocena.ru",
+                        text = stringResource(R.string.network_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -341,7 +348,7 @@ private fun NetworkTariffsCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Регион",
+                    text = stringResource(R.string.network_region),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -393,7 +400,7 @@ private fun NetworkTariffsCard(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "Загружаем актуальные тарифы…",
+                            text = stringResource(R.string.network_loading),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -420,18 +427,21 @@ private fun NetworkTariffsCard(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "Не удалось загрузить тарифы",
+                                    text = stringResource(R.string.network_error_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                 )
                             }
                             Text(
-                                text = "Проверьте подключение к интернету и попробуйте ещё раз. ${state.error}",
+                                text = stringResource(
+                                    R.string.network_error_text,
+                                    state.error,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                             )
                             TextButton(onClick = onRetry) {
-                                Text("Повторить")
+                                Text(stringResource(R.string.common_retry))
                             }
                         }
                     }
@@ -439,7 +449,7 @@ private fun NetworkTariffsCard(
 
                 state.loaded && state.prices.isEmpty() -> {
                     Text(
-                        text = "Для выбранного региона пока нет данных за текущий год.",
+                        text = stringResource(R.string.network_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -447,7 +457,7 @@ private fun NetworkTariffsCard(
                         onClick = onRetry,
                         shape = RoundedCornerShape(14.dp),
                     ) {
-                        Text("Обновить")
+                        Text(stringResource(R.string.network_refresh))
                     }
                 }
 
@@ -455,9 +465,13 @@ private fun NetworkTariffsCard(
                     val month = state.priceMonth?.let { raw ->
                         runCatching { YearMonth.parse(raw) }.getOrNull()
                     }
-                    val monthText = month?.let(Formatters::formatMonthLower) ?: "последний месяц"
+                    val monthText = month?.let(Formatters::formatMonthLower)
+                        ?: stringResource(R.string.network_last_month)
+                    val vatText = stringResource(
+                        if (state.vatIncluded == true) R.string.network_vat_included else R.string.network_vat_excluded,
+                    )
                     Text(
-                        text = "Цены покупки за $monthText · ${if (state.vatIncluded == true) "с НДС" else "без НДС"}",
+                        text = stringResource(R.string.network_purchase_prices, monthText, vatText),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -468,8 +482,7 @@ private fun NetworkTariffsCard(
                         )
                     }
                     Text(
-                        text = "Источник: ЭнергоЦена (energocena.ru), API v1. Цены покупки электроэнергии на оптовом рынке; " +
-                            "итоговый тариф для потребителя зависит от регионального решения.",
+                        text = stringResource(R.string.network_source),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -487,9 +500,9 @@ private fun NetworkPriceRow(
     val rubPerKwh = price.rubPerKwh ?: return
     val month = price.month?.let { raw -> runCatching { YearMonth.parse(raw) }.getOrNull() }
     val zoneLabel = when (price.priceZone) {
-        "price" -> "цена покупки"
-        "capacity" -> "мощность"
-        else -> price.priceZone ?: "цена"
+        "price" -> stringResource(R.string.network_zone_price)
+        "capacity" -> stringResource(R.string.network_zone_capacity)
+        else -> price.priceZone ?: stringResource(R.string.network_zone_default)
     }
 
     Surface(
@@ -504,20 +517,23 @@ private fun NetworkPriceRow(
         ) {
             Row(verticalAlignment = Alignment.Top) {
                 Text(
-                    text = price.supplier ?: "Поставщик не указан",
+                    text = price.supplier ?: stringResource(R.string.network_supplier_unknown),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${Formatters.formatMoney(rubPerKwh)}/кВт·ч",
+                        text = stringResource(
+                            R.string.network_price_per_kwh,
+                            Formatters.formatMoney(rubPerKwh),
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "за 1 кВт·ч",
+                        text = stringResource(R.string.network_per_kwh_caption),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -525,13 +541,14 @@ private fun NetworkPriceRow(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = buildString {
-                        if (month != null) {
-                            append(Formatters.formatMonthLower(month))
-                            append(" · ")
-                        }
-                        append(zoneLabel)
-                        append(" · без НДС")
+                    text = if (month != null) {
+                        stringResource(
+                            R.string.network_row_info,
+                            Formatters.formatMonthLower(month),
+                            zoneLabel,
+                        )
+                    } else {
+                        stringResource(R.string.network_row_info_no_month, zoneLabel)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -550,7 +567,7 @@ private fun NetworkPriceRow(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("В тарифы", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.network_add_to_tariffs), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -573,13 +590,11 @@ private fun TariffCard(
     val unitLabel = stringResource(tariff.category.defaultUnitRes)
     val today = remember { LocalDate.now() }
     val isActive = !today.isBefore(tariff.startDate) && (tariff.endDate == null || !today.isAfter(tariff.endDate))
-    val period = buildString {
-        append("с ${Formatters.formatDate(tariff.startDate)}")
-        if (tariff.endDate != null) {
-            append(" по ${Formatters.formatDate(tariff.endDate)}")
-        } else {
-            append(" · бессрочно")
-        }
+    val from = stringResource(R.string.db_tariff_from, Formatters.formatDate(tariff.startDate))
+    val period = if (tariff.endDate != null) {
+        "$from ${stringResource(R.string.db_tariff_to, Formatters.formatDate(tariff.endDate))}"
+    } else {
+        "$from · ${stringResource(R.string.db_tariff_indefinite)}"
     }
 
     Card(
@@ -611,7 +626,11 @@ private fun TariffCard(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${Formatters.formatMoney(tariff.rate)} за 1 $unitLabel",
+                    text = stringResource(
+                        R.string.tariffs_rate_per_unit,
+                        Formatters.formatMoney(tariff.rate),
+                        unitLabel,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
@@ -625,7 +644,7 @@ private fun TariffCard(
                 if (isActive) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Действует сейчас",
+                        text = stringResource(R.string.tariffs_active_now),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -634,14 +653,14 @@ private fun TariffCard(
             IconButton(onClick = onClick) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Редактировать тариф",
+                    contentDescription = stringResource(R.string.tariffs_edit_content_description),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
-                    contentDescription = "Удалить тариф",
+                    contentDescription = stringResource(R.string.tariffs_delete_content_description),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

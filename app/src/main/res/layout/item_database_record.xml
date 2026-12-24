@@ -49,7 +49,7 @@
         android:layout_height="44dp"
         android:layout_marginStart="2dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Удалить запись"
+        android:contentDescription="@string/database_delete_record"
         android:scaleType="centerInside"
         android:src="@android:drawable/ic_menu_delete" />
 

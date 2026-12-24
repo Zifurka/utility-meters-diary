@@ -35,10 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.data.local.entity.Tariff
 import ru.zifurka.metersdiary.data.local.model.ReadingWithMeter
 import ru.zifurka.metersdiary.domain.MeterCalculator
@@ -69,12 +72,12 @@ fun HistoryScreen(
                 title = {
                     Column {
                         Text(
-                            text = "История показаний",
+                            text = stringResource(R.string.history_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Все расчёты по месяцам",
+                            text = stringResource(R.string.history_subtitle),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -118,12 +121,12 @@ fun HistoryScreen(
                 }
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    text = "История пока пуста",
+                    text = stringResource(R.string.history_empty_title),
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Внесите первое показание — и здесь появится расшифровка расходов и стоимости по месяцам.",
+                    text = stringResource(R.string.history_empty_text),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -136,7 +139,7 @@ fun HistoryScreen(
                         .fillMaxWidth()
                         .height(52.dp),
                 ) {
-                    Text("Перейти к счётчикам", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.history_go_to_meters), style = MaterialTheme.typography.labelLarge)
                 }
             }
         } else {
@@ -167,7 +170,7 @@ fun HistoryScreen(
                 }
                 item(key = "footnote") {
                     Text(
-                        text = "Суммы рассчитаны по тарифам, действующим на дату показания, и носят справочный характер.",
+                        text = stringResource(R.string.history_footnote),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -186,12 +189,7 @@ private fun HistoryOverview(
     totalRecords: Int,
     totalCost: Double,
 ) {
-    val recordWord = Formatters.pluralRu(
-        number = totalRecords,
-        one = "показание",
-        few = "показания",
-        many = "показаний",
-    )
+    val recordText = pluralStringResource(R.plurals.readings_count, totalRecords, totalRecords)
 
     Row(
         modifier = Modifier
@@ -218,7 +216,7 @@ private fun HistoryOverview(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = "Всего за всё время",
+                text = stringResource(R.string.history_total_all_time),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -231,7 +229,7 @@ private fun HistoryOverview(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "$totalRecords $recordWord",
+                text = recordText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -244,12 +242,7 @@ private fun MonthHistoryCard(
     group: MeterCalculator.MonthHistory,
     onOpenMeter: (String) -> Unit,
 ) {
-    val recordWord = Formatters.pluralRu(
-        number = group.records.size,
-        one = "показание",
-        few = "показания",
-        many = "показаний",
-    )
+    val recordText = pluralStringResource(R.plurals.readings_count, group.records.size, group.records.size)
 
     Card(
         shape = RoundedCornerShape(24.dp),
@@ -269,7 +262,7 @@ private fun MonthHistoryCard(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "${group.records.size} $recordWord",
+                        text = recordText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -277,7 +270,7 @@ private fun MonthHistoryCard(
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "Итого",
+                        text = stringResource(R.string.history_total),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -319,15 +312,19 @@ private fun MonthHistoryCard(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "${Formatters.formatDate(record.reading.date)} · " +
-                                "${Formatters.formatReading(record.reading.value, record.meter.unit)} · расход " +
-                                "${Formatters.formatNumber(record.reading.consumption, 3)} ${record.meter.unit}",
+                            text = stringResource(
+                                R.string.history_reading_line,
+                                Formatters.formatDate(record.reading.date),
+                                Formatters.formatReading(record.reading.value, record.meter.unit),
+                                Formatters.formatNumber(record.reading.consumption, 3),
+                                record.meter.unit,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (!record.reading.confirmed) {
                             Text(
-                                text = "Не подтверждено",
+                                text = stringResource(R.string.history_unconfirmed),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.secondary,
                             )

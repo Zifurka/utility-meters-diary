@@ -57,15 +57,18 @@ import ru.zifurka.metersdiary.ui.components.DatabaseRow
 import ru.zifurka.metersdiary.ui.components.DbEntityType
 import ru.zifurka.metersdiary.ui.components.HorizontalLineDecoration
 import ru.zifurka.metersdiary.ui.components.RecordPalette
+import ru.zifurka.metersdiary.R
 import ru.zifurka.metersdiary.util.Formatters
 import java.time.LocalDate
 
-private fun dbTypeLabel(context: android.content.Context, type: DbEntityType): String = when (type) {
-    DbEntityType.METERS -> "Счётчики"
-    DbEntityType.READINGS -> "Показания"
-    DbEntityType.TARIFFS -> "Тарифы"
-    DbEntityType.BILLS -> "Квитанции"
-}
+private fun dbTypeLabel(context: android.content.Context, type: DbEntityType): String = context.getString(
+    when (type) {
+        DbEntityType.METERS -> R.string.tab_meters
+        DbEntityType.READINGS -> R.string.db_tab_readings
+        DbEntityType.TARIFFS -> R.string.tariffs_title
+        DbEntityType.BILLS -> R.string.bills_title
+    },
+)
 
 private fun typeLabel(context: android.content.Context, category: MeterCategory, subtype: ru.zifurka.metersdiary.data.model.WaterSubtype?): String {
     val base = context.getString(category.labelRes)
@@ -99,31 +102,32 @@ fun DatabaseBrowserScreen(
     var pendingDelete by remember { mutableStateOf<DatabaseRow?>(null) }
     var lastListType by remember { mutableStateOf<DbEntityType?>(null) }
 
-    val rows = remember(state, selectedType) {
+    val rows = remember(state, selectedType, context) {
         when (selectedType) {
             DbEntityType.METERS -> state.meters.map { meter ->
                 val readingsCount = state.plainReadings.count { it.meterId == meter.id }
-                val typeText = typeLabel(context, meter.category, meter.subtype)
-                val details = buildString {
-                    append(typeText)
-                    append(" · начальное ")
-                    append(Formatters.formatReading(meter.initialReading, meter.unit))
-                    if (meter.serialNumber.isNotBlank()) {
-                        append(" · № ")
-                        append(meter.serialNumber)
-                    }
-                    if (meter.location.isNotBlank()) {
-                        append(" · ")
-                        append(meter.location)
-                    }
+                val parts = mutableListOf(typeLabel(context, meter.category, meter.subtype))
+                parts += context.getString(
+                    R.string.db_meter_initial,
+                    Formatters.formatReading(meter.initialReading, meter.unit),
+                )
+                if (meter.serialNumber.isNotBlank()) {
+                    parts += context.getString(R.string.db_meter_serial, meter.serialNumber)
+                }
+                if (meter.location.isNotBlank()) {
+                    parts += meter.location
                 }
                 DatabaseRow(
                     key = "meter:${meter.id}",
                     entityType = DbEntityType.METERS,
                     entityId = meter.id,
                     title = meter.name,
-                    subtitle = details,
-                    badge = if (readingsCount > 0) "$readingsCount показ." else null,
+                    subtitle = parts.joinToString(" · "),
+                    badge = if (readingsCount > 0) {
+                        context.getString(R.string.db_badge_readings, readingsCount)
+                    } else {
+                        null
+                    },
                 )
             }
 
@@ -132,9 +136,13 @@ fun DatabaseBrowserScreen(
                 val reading = item.reading
                 val cost = MeterCalculator.costFor(reading, meter, state.tariffs)
                 val details = buildString {
-                    append(Formatters.formatReading(reading.value, meter.unit))
-                    append(" · расход ")
-                    append(Formatters.formatReading(reading.consumption, meter.unit))
+                    append(
+                        context.getString(
+                            R.string.db_reading_subtitle,
+                            Formatters.formatReading(reading.value, meter.unit),
+                            Formatters.formatReading(reading.consumption, meter.unit),
+                        ),
+                    )
                     if (cost != null) {
                         append(" · ")
                         append(Formatters.formatMoney(cost))
@@ -144,9 +152,15 @@ fun DatabaseBrowserScreen(
                     key = "reading:${reading.id}",
                     entityType = DbEntityType.READINGS,
                     entityId = reading.id,
-                    title = "${meter.name} · ${Formatters.formatDate(reading.date)}",
+                    title = context.getString(
+                        R.string.db_reading_title,
+                        meter.name,
+                        Formatters.formatDate(reading.date),
+                    ),
                     subtitle = details,
-                    badge = if (reading.confirmed) "Подтверждено" else "Не подтверждено",
+                    badge = context.getString(
+                        if (reading.confirmed) R.string.db_confirmed else R.string.db_unconfirmed,
+                    ),
                 )
             }
 
@@ -155,22 +169,27 @@ fun DatabaseBrowserScreen(
                 state.tariffs.map { tariff ->
                     val active = !today.isBefore(tariff.startDate) &&
                         (tariff.endDate == null || !today.isAfter(tariff.endDate))
-                    val period = buildString {
-                        append("с ${Formatters.formatDate(tariff.startDate)}")
-                        if (tariff.endDate != null) {
-                            append(" по ${Formatters.formatDate(tariff.endDate)}")
-                        } else {
-                            append(" · бессрочно")
-                        }
+                    val from = context.getString(
+                        R.string.db_tariff_from,
+                        Formatters.formatDate(tariff.startDate),
+                    )
+                    val period = if (tariff.endDate != null) {
+                        "$from ${context.getString(R.string.db_tariff_to, Formatters.formatDate(tariff.endDate))}"
+                    } else {
+                        "$from · ${context.getString(R.string.db_tariff_indefinite)}"
                     }
                     DatabaseRow(
                         key = "tariff:${tariff.id}",
                         entityType = DbEntityType.TARIFFS,
                         entityId = tariff.id,
                         title = typeLabel(context, tariff.category, tariff.subtype),
-                        subtitle = "${Formatters.formatMoney(tariff.rate)} за 1 " +
-                            "${context.getString(tariff.category.defaultUnitRes)} · $period",
-                        badge = if (active) "Действует" else null,
+                        subtitle = context.getString(
+                            R.string.db_tariff_subtitle,
+                            Formatters.formatMoney(tariff.rate),
+                            context.getString(tariff.category.defaultUnitRes),
+                            period,
+                        ),
+                        badge = if (active) context.getString(R.string.db_tariff_active) else null,
                     )
                 }
             }
@@ -180,9 +199,18 @@ fun DatabaseBrowserScreen(
                     key = "bill:${bill.id}",
                     entityType = DbEntityType.BILLS,
                     entityId = bill.id,
-                    title = "Квитанция за ${Formatters.formatMonthLower(bill.period)}",
-                    subtitle = "Период: ${Formatters.formatMonth(bill.period)} · сумма ${Formatters.formatMoney(bill.totalAmount)}",
-                    badge = if (bill.paid) "Оплачено" else "Не оплачено",
+                    title = context.getString(
+                        R.string.db_bill_title,
+                        Formatters.formatMonthLower(bill.period),
+                    ),
+                    subtitle = context.getString(
+                        R.string.db_bill_subtitle,
+                        Formatters.formatMonth(bill.period),
+                        Formatters.formatMoney(bill.totalAmount),
+                    ),
+                    badge = context.getString(
+                        if (bill.paid) R.string.bills_paid else R.string.bills_unpaid,
+                    ),
                 )
             }
         }
@@ -224,12 +252,12 @@ fun DatabaseBrowserScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Все данные",
+                            text = stringResource(R.string.db_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "RecyclerView · счётчики, показания, тарифы, квитанции",
+                            text = stringResource(R.string.db_subtitle),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -239,7 +267,7 @@ fun DatabaseBrowserScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Назад",
+                            contentDescription = stringResource(R.string.common_back),
                         )
                     }
                 },
@@ -289,11 +317,9 @@ fun DatabaseBrowserScreen(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = if (canAdd) {
-                            "Нажмите на строку, чтобы изменить запись"
-                        } else {
-                            "Сначала добавьте счётчик на вкладке «Счётчики»"
-                        },
+                        text = stringResource(
+                            if (canAdd) R.string.db_hint_edit else R.string.db_hint_add_meter_first,
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -312,7 +338,7 @@ fun DatabaseBrowserScreen(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Добавить", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.db_add_button), style = MaterialTheme.typography.labelLarge)
                 }
             }
 
@@ -327,7 +353,7 @@ fun DatabaseBrowserScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "В этой таблице пока нет записей. Нажмите «Добавить», чтобы создать первую.",
+                        text = stringResource(R.string.db_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -374,14 +400,16 @@ fun DatabaseBrowserScreen(
 
     pendingDelete?.let { row ->
         ConfirmDialog(
-            title = "Удалить запись?",
-            text = "Запись «${row.title}» будет удалена из базы данных. " +
-                if (row.entityType == DbEntityType.METERS) {
-                    "Вместе со счётчиком удалятся все его показания."
-                } else {
-                    "Это действие нельзя отменить."
-                },
-            confirmText = "Удалить",
+            title = stringResource(R.string.db_delete_title),
+            text = stringResource(R.string.db_delete_text_base, row.title) +
+                stringResource(
+                    if (row.entityType == DbEntityType.METERS) {
+                        R.string.db_delete_text_meter
+                    } else {
+                        R.string.db_delete_text_other
+                    },
+                ),
+            confirmText = stringResource(R.string.common_delete),
             onConfirm = {
                 when (row.entityType) {
                     DbEntityType.METERS ->
