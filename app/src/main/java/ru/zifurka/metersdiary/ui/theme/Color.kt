@@ -1,0 +1,42 @@
+package ru.zifurka.metersdiary.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Светлая тема
+val BrandTeal = Color(0xFF0B6E69)
+val TealContainerLight = Color(0xFFB4EEE7)
+val OnTealContainerLight = Color(0xFF00201E)
+val AmberLight = Color(0xFFA85A00)
+val AmberContainerLight = Color(0xFFFFE2BE)
+val OnAmberContainerLight = Color(0xFF3D2200)
+val BackgroundLight = Color(0xFFF4F8F7)
+val SurfaceLight = Color(0xFFFFFFFF)
+val SurfaceVariantLight = Color(0xFFE6EFEC)
+val InkLight = Color(0xFF14201F)
+val MutedLight = Color(0xFF4D5F5C)
+val OutlineLight = Color(0xFF7B8D8A)
+val OutlineVariantLight = Color(0xFFD3DFDC)
+val ErrorLight = Color(0xFFBA1A1A)
+val ErrorContainerLight = Color(0xFFFFDAD6)
+val OnErrorContainerLight = Color(0xFF410002)
+
+// Тёмная тема
+val PrimaryDark = Color(0xFF7EDBD2)
+val OnPrimaryDark = Color(0xFF003733)
+val PrimaryContainerDark = Color(0xFF00504B)
+val OnPrimaryContainerDark = Color(0xFF9CF3EB)
+val SecondaryDark = Color(0xFFFFB868)
+val OnSecondaryDark = Color(0xFF4A2800)
+val SecondaryContainerDark = Color(0xFF673D0A)
+val OnSecondaryContainerDark = Color(0xFFFFDCBB)
+val BackgroundDark = Color(0xFF0D1514)
+val SurfaceDark = Color(0xFF141D1C)
+val SurfaceVariantDark = Color(0xFF263331)
+val InkDark = Color(0xFFE1ECE9)
+val MutedDark = Color(0xFFB6C9C5)
+val OutlineDark = Color(0xFF819490)
+val OutlineVariantDark = Color(0xFF384B48)
+val ErrorDark = Color(0xFFFFB4AB)
+val ErrorContainerDark = Color(0xFF93000A)
+val OnErrorContainerDark = Color(0xFFFFDAD6)
+val OnErrorDark = Color(0xFF690005)
